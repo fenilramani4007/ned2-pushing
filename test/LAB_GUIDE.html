@@ -1,0 +1,1330 @@
+<title>Ned2 Pushing Lab Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: lab manual. Sticky step index on the left (desktop), one reading column; each step is a card with Run / Keys / Done-when / Tips. */
+:root {
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --sunk: #eaeff6;
+  --fg: #16202c;
+  --muted: #566476;
+  --line: #d6dde8;
+  --accent: #1f6fd1;      /* robot blue */
+  --accent-soft: #e2edfb;
+  --ink: #1b1d21;         /* the black path line */
+  --object: #d03a2f;      /* the red cylinder */
+  --ok: #1d8a52;
+  --ok-soft: #e1f3e9;
+  --warn: #b26a00;
+  --warn-soft: #fbefd9;
+  --key-bg: #ffffff;
+  --key-edge: #b7c2d2;
+  --cv-table: #d9d5c7;    /* camera image: table */
+  --cv-paper: #f4f5f2;    /* camera image: paper */
+  --cv-ink: #26262a;      /* camera image: black line */
+  --cv-obj: #d8342a;      /* camera image: red cylinder */
+  --cv-green: #00b400;    /* script overlay colours (same as OpenCV draws them) */
+  --cv-red: #ff2a2a;
+  --cv-orange: #ff9f00;
+  --cv-pink: #ee00ee;
+  --hud: #ffd84a;
+  --hud-edge: #111111;
+  --term-bg: #10151c;
+  --term-fg: #d6e2ee;
+  --term-ok: #6fdc8c;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f141b; --surface: #161d27; --sunk: #1d2633; --fg: #e4eaf2; --muted: #9aa8ba; --line: #2b3646;
+    --accent: #6aa8f5; --accent-soft: #1a2a40; --ink: #c9d2de; --object: #f06a5e;
+    --ok: #4cc485; --ok-soft: #15301f; --warn: #f0b04a; --warn-soft: #33260f;
+    --key-bg: #222c3a; --key-edge: #3f4c60; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f141b; --surface: #161d27; --sunk: #1d2633; --fg: #e4eaf2; --muted: #9aa8ba; --line: #2b3646;
+  --accent: #6aa8f5; --accent-soft: #1a2a40; --ink: #c9d2de; --object: #f06a5e;
+  --ok: #4cc485; --ok-soft: #15301f; --warn: #f0b04a; --warn-soft: #33260f;
+  --key-bg: #222c3a; --key-edge: #3f4c60; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--f-body); }
+.wrap {
+  max-width: 1180px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+  display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px;
+}
+@media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 0; } nav.toc { display: none; } }
+h1, h2, h3 { font-family: var(--f-display); line-height: 1.2; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(30px, 5vw, 44px); letter-spacing: -0.01em; }
+h2 { font-size: 26px; margin-bottom: 12px; }
+h3 { font-size: 18px; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); }
+code, .mono { font-family: var(--f-mono); font-size: 0.92em; }
+.eyebrow { font: 600 12px/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+main { display: flex; flex-direction: column; gap: 56px; min-width: 0; }
+section { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.lede { font-size: 18px; color: var(--muted); }
+
+/* nav */
+nav.toc { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); align-self: start; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+nav.toc .eyebrow { margin: 12px 0 6px; }
+nav.toc a { color: var(--muted); text-decoration: none; padding: 4px 8px; border-radius: 6px; display: flex; gap: 8px; align-items: baseline; }
+nav.toc a:hover, nav.toc a:focus-visible { background: var(--sunk); color: var(--fg); outline: none; }
+nav.toc a .n { font-family: var(--f-mono); font-size: 12px; min-width: 22px; color: var(--accent); }
+nav.toc a.done { color: var(--ok); }
+
+/* hero */
+.hero { display: flex; flex-direction: column; gap: 14px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.chip { font: 500 13px/1 var(--f-body); padding: 7px 10px; border-radius: 999px; background: var(--sunk); color: var(--fg); }
+.chip b { font-weight: 600; }
+
+/* diagrams */
+.figure { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.figure .scroll { overflow-x: auto; }
+.figure figcaption, .caption { font-size: 14px; color: var(--muted); }
+svg text { font-family: var(--f-body); fill: var(--fg); }
+svg .muted { fill: var(--muted); }
+svg .box { fill: var(--sunk); stroke: var(--line); }
+svg .boxA { fill: var(--accent-soft); stroke: var(--accent); }
+svg .arrow { stroke: var(--accent); fill: none; stroke-width: 2; }
+svg .head { fill: var(--accent); }
+svg .inkline { stroke: var(--ink); fill: none; }
+svg .obj { fill: var(--object); }
+svg .tip { fill: var(--fg); }
+svg .dash { stroke: var(--muted); stroke-dasharray: 4 4; fill: none; }
+svg .bar { fill: var(--accent); }
+svg .bar0 { fill: var(--muted); }
+svg .grid { stroke: var(--line); }
+
+/* roadmap */
+.road { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.phase { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.phase .where { font: 600 12px/1 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.phase ol { margin: 0; padding-left: 18px; font-size: 14px; }
+.phase .loop { font-size: 13px; color: var(--muted); }
+
+/* step cards */
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 16px; }
+.step-head { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.num { font: 700 15px/1 var(--f-mono); color: var(--accent); background: var(--accent-soft); border-radius: 8px; padding: 9px 10px; min-width: 44px; text-align: center; }
+.step-head .titles { flex: 1 1 260px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.step-head .when { font-size: 14px; color: var(--muted); }
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); cursor: pointer; user-select: none; }
+.check input { width: 18px; height: 18px; accent-color: var(--ok); }
+.step.is-done { border-color: var(--ok); }
+.step.is-done .num { background: var(--ok-soft); color: var(--ok); }
+
+.run { display: flex; align-items: stretch; background: var(--sunk); border-radius: 10px; overflow: hidden; min-width: 0; }
+.run code { flex: 1; padding: 12px 14px; overflow-x: auto; white-space: pre; font-size: 15px; }
+.run button { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--accent); font: 600 13px var(--f-body); padding: 0 14px; cursor: pointer; }
+.run button:hover, .run button:focus-visible { background: var(--accent-soft); outline: none; }
+
+.cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; }
+@media (max-width: 720px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.cols > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.label { font: 600 12px/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+ol.do { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+ol.do li::marker { color: var(--accent); font-weight: 600; }
+
+table.keys { border-collapse: collapse; width: 100%; font-size: 14px; }
+table.keys td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.keys tr:last-child td { border-bottom: 0; }
+table.keys td:first-child { white-space: nowrap; width: 1%; padding-right: 14px; }
+kbd { font: 600 12.5px/1 var(--f-mono); display: inline-block; min-width: 24px; text-align: center; padding: 5px 7px; border: 1px solid var(--key-edge); border-bottom-width: 2px; border-radius: 6px; background: var(--key-bg); color: var(--fg); margin: 1px 1px; }
+.term { font: 600 11px/1 var(--f-mono); color: var(--warn); background: var(--warn-soft); padding: 3px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; white-space: nowrap; }
+
+.done-when { background: var(--ok-soft); border-radius: 10px; padding: 12px 14px; font-size: 15px; display: flex; gap: 10px; }
+.done-when b { color: var(--ok); white-space: nowrap; }
+.tip { background: var(--accent-soft); border-radius: 10px; padding: 12px 14px; font-size: 15px; }
+.tip b { color: var(--accent); }
+.warn { background: var(--warn-soft); border-radius: 10px; padding: 12px 14px; font-size: 15px; }
+.warn b { color: var(--warn); }
+
+/* tables */
+.tbl { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.tbl table { border-collapse: collapse; width: 100%; font-size: 14.5px; min-width: 560px; }
+.tbl th, .tbl td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl th { font: 600 12px/1.2 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); background: var(--sunk); }
+.tbl tr:last-child td { border-bottom: 0; }
+
+pre.tree { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow-x: auto; font: 14px/1.7 var(--f-mono); }
+pre.tree .c { color: var(--muted); }
+
+.learn { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.learn article { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.learn article p { font-size: 15px; }
+.learn .tag { font: 600 11px/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+
+.patterns { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.pat { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.pat svg { width: 100%; height: auto; }
+.pat .role { font: 600 11px/1 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.pat .role.train { color: var(--accent); }
+.pat .role.test { color: var(--warn); }
+
+.endshot { border: 1px dashed var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px; background: var(--bg); margin: 0; }
+.endshot .label { color: var(--accent); }
+.endshot .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.endshot .panel { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.endshot .panel span { font-size: 13px; color: var(--muted); }
+.endshot .panel svg { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); }
+.endshot ul { margin: 0; padding-left: 18px; font-size: 14.5px; display: flex; flex-direction: column; gap: 3px; }
+svg .sv-table { stroke: var(--muted); stroke-width: 2; }
+svg .sv-paper { fill: var(--cv-paper); stroke: var(--line); }
+svg .sv-box { fill: var(--sunk); stroke: var(--muted); }
+svg .sv-base { fill: var(--accent); }
+svg .sv-arm { stroke: var(--accent); stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+svg .sv-joint { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+svg .sv-tool { stroke: var(--fg); stroke-width: 7; stroke-linecap: round; }
+svg .sv-tip { fill: var(--surface); stroke: var(--fg); stroke-width: 2; }
+svg .sv-cam { fill: var(--fg); }
+svg .sv-move { stroke: var(--cv-orange); stroke-width: 2.5; fill: none; stroke-dasharray: 6 4; }
+svg .cv-table { fill: var(--cv-table); }
+svg .cv-paper { fill: var(--cv-paper); }
+svg .cv-ink { stroke: var(--cv-ink); stroke-width: 8; fill: none; stroke-linecap: round; }
+svg .cv-obj { fill: var(--cv-obj); }
+svg .cv-g { stroke: var(--cv-green); fill: none; stroke-width: 2.2; }
+svg .cv-gf { fill: var(--cv-green); }
+svg .cv-r { stroke: var(--cv-red); fill: none; stroke-width: 2.2; }
+svg .cv-o { stroke: var(--cv-orange); fill: none; stroke-width: 2.2; }
+svg .cv-of { fill: var(--cv-orange); stroke: var(--hud-edge); stroke-width: 0.8; }
+svg .cv-p { stroke: var(--cv-pink); fill: none; stroke-width: 2.2; }
+svg .cv-pf { fill: var(--cv-pink); }
+svg .hud { font: 600 8.6px var(--f-mono); fill: var(--hud); stroke: var(--hud-edge); stroke-width: 2.4px; paint-order: stroke; }
+svg .hud.ok { fill: var(--cv-green); }
+svg .term-bg { fill: var(--term-bg); }
+svg .term { font: 9.5px var(--f-mono); fill: var(--term-fg); }
+svg .term.ok { fill: var(--term-ok); }
+svg .sv-lbl { font-size: 11.5px; fill: var(--muted); }
+svg .sv-lbl.strong { fill: var(--fg); font-weight: 600; }
+
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.rules > div { background: var(--sunk); border-radius: 10px; padding: 10px 12px; font-size: 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rules h4 { margin: 0; font: 600 11.5px/1.2 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.rules .still h4 { color: var(--warn); }
+.rules .move h4 { color: var(--ok); }
+.rules .note h4 { color: var(--accent); }
+.rules ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; }
+.checklist { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+.checklist li::marker { color: var(--accent); font-weight: 600; }
+.verdict { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.verdict > div { border-radius: 10px; padding: 10px 12px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.verdict .good { background: var(--ok-soft); }
+.verdict .bad { background: var(--warn-soft); }
+.verdict b { font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+.verdict .good b { color: var(--ok); }
+.verdict .bad b { color: var(--warn); }
+.run.multi code { white-space: pre; line-height: 1.7; font-size: 13.5px; }
+.badge { font: 600 11px/1 var(--f-mono); padding: 4px 7px; border-radius: 5px; white-space: nowrap; }
+.badge.train { background: var(--accent-soft); color: var(--accent); }
+.badge.test { background: var(--warn-soft); color: var(--warn); }
+.badge.done { background: var(--ok-soft); color: var(--ok); }
+
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Steps">
+    <span class="eyebrow">Overview</span>
+    <a href="#idea"><span class="n">→</span>How it works</a>
+    <a href="#roadmap"><span class="n">→</span>Roadmap</a>
+    <a href="#before"><span class="n">→</span>Before you start</a>
+    <a href="#rules"><span class="n">!</span>What may move</a>
+    <a href="#session"><span class="n">→</span>Every session</a>
+    <span class="eyebrow">Set up once</span>
+    <a href="#s0" data-step="s0"><span class="n">0</span>Check robot + camera</a>
+    <a href="#s1" data-step="s1"><span class="n">1</span>Viewing pose</a>
+    <a href="#s1b" data-step="s1b"><span class="n">1b</span>Object setup</a>
+    <a href="#s2" data-step="s2"><span class="n">2</span>Calibrate</a>
+    <span class="eyebrow">Every pattern</span>
+    <a href="#patterns"><span class="n">→</span>Pattern plan</a>
+    <a href="#s3" data-step="s3"><span class="n">3</span>Teach the line</a>
+    <a href="#s4" data-step="s4"><span class="n">4</span>Check tracking</a>
+    <a href="#s5" data-step="s5"><span class="n">5</span>Dry run</a>
+    <a href="#s6" data-step="s6"><span class="n">6</span>Record demos</a>
+    <span class="eyebrow">Learn + test</span>
+    <a href="#s7" data-step="s7"><span class="n">7</span>Train</a>
+    <a href="#s8" data-step="s8"><span class="n">8</span>Robot pushes</a>
+    <a href="#s9" data-step="s9"><span class="n">9</span>Correct + retrain</a>
+    <a href="#s10" data-step="s10"><span class="n">10</span>Final test</a>
+    <span class="eyebrow">Reference</span>
+    <a href="#exam"><span class="n">→</span>Exam day</a>
+    <a href="#notebook"><span class="n">→</span>Lab notebook</a>
+    <a href="#redo"><span class="n">→</span>When to redo what</a>
+    <a href="#files"><span class="n">→</span>Files</a>
+    <a href="#fix"><span class="n">→</span>Problems</a>
+    <a href="#learn"><span class="n">→</span>What you learn</a>
+  </nav>
+
+  <main>
+    <!-- HERO -->
+    <header class="hero">
+      <span class="eyebrow">AI Project 6 · Niryo Ned2 · imitation learning</span>
+      <h1>Ned2 Pushing Lab Guide</h1>
+      <p class="lede">From the first robot check to the final run. You push the object along the black line with the keyboard. The robot watches, learns to copy you, and then pushes on its own, including on a line it has never seen.</p>
+      <div class="facts">
+        <span class="chip"><b>Folder:</b> test\ned2_lab</span>
+        <span class="chip"><b>1 move</b> = 8 mm</span>
+        <span class="chip"><b>4 moves</b> per photo</span>
+        <span class="chip"><b>Goal:</b> object within 15 mm of the end</span>
+        <span class="chip"><b>Fail:</b> object more than 40 mm off the line</span>
+      </div>
+    </header>
+
+    <!-- IDEA -->
+    <section id="idea">
+      <span class="eyebrow">The idea in one picture</span>
+      <h2>How the robot pushes</h2>
+      <p>The robot never pushes blind. It repeats one short cycle: go up, take a photo, find the object, decide 4 small moves, push, and look again.</p>
+      <figure class="figure">
+        <div class="scroll">
+          <svg viewBox="0 0 760 210" width="760" role="img" aria-label="Cycle: look, find object, decide 4 moves, push, back to look">
+            <defs>
+              <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+            </defs>
+            <rect class="box" x="10" y="30" width="160" height="86" rx="10"/>
+            <text x="90" y="64" text-anchor="middle" font-weight="600">1. Look</text>
+            <text x="90" y="86" text-anchor="middle" class="muted" font-size="13">arm goes up,</text>
+            <text x="90" y="103" text-anchor="middle" class="muted" font-size="13">wrist camera photo</text>
+
+            <rect class="box" x="200" y="30" width="160" height="86" rx="10"/>
+            <text x="280" y="64" text-anchor="middle" font-weight="600">2. Find object</text>
+            <text x="280" y="86" text-anchor="middle" class="muted" font-size="13">by colour, then</text>
+            <text x="280" y="103" text-anchor="middle" class="muted" font-size="13">pixel → robot x, y</text>
+
+            <rect class="boxA" x="390" y="30" width="160" height="86" rx="10"/>
+            <text x="470" y="64" text-anchor="middle" font-weight="600">3. Decide</text>
+            <text x="470" y="86" text-anchor="middle" class="muted" font-size="13">YOU (demos) or</text>
+            <text x="470" y="103" text-anchor="middle" class="muted" font-size="13">the POLICY: 4 moves</text>
+
+            <rect class="box" x="580" y="30" width="160" height="86" rx="10"/>
+            <text x="660" y="64" text-anchor="middle" font-weight="600">4. Push</text>
+            <text x="660" y="86" text-anchor="middle" class="muted" font-size="13">tip goes down behind</text>
+            <text x="660" y="103" text-anchor="middle" class="muted" font-size="13">object, 4 × 8 mm</text>
+
+            <line class="arrow" x1="172" y1="73" x2="196" y2="73" marker-end="url(#ah)"/>
+            <line class="arrow" x1="362" y1="73" x2="386" y2="73" marker-end="url(#ah)"/>
+            <line class="arrow" x1="552" y1="73" x2="576" y2="73" marker-end="url(#ah)"/>
+            <path class="arrow" d="M660,118 V160 H90 V122" marker-end="url(#ah)"/>
+            <text x="375" y="182" text-anchor="middle" class="muted" font-size="13">repeat until the object reaches the goal (or leaves the line)</text>
+          </svg>
+        </div>
+        <figcaption>Step 3 is the only part that changes. While you record demos, you decide with <kbd>w</kbd><kbd>a</kbd><kbd>s</kbd><kbd>d</kbd>. Afterwards the trained policy decides.</figcaption>
+      </figure>
+
+      <figure class="figure">
+        <div class="scroll">
+          <svg viewBox="0 0 640 250" width="640" role="img" aria-label="What the policy sees: the line ahead, the object, and the tip relative to the object's edge">
+            <defs>
+              <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+            </defs>
+            <path class="inkline" stroke-width="14" stroke-linecap="round" d="M40,200 C160,200 230,150 300,130 S470,60 600,70"/>
+            <circle class="obj" cx="300" cy="128" r="34"/>
+            <circle class="tip" cx="232" cy="160" r="8"/>
+            <line class="dash" x1="240" y1="156" x2="270" y2="142"/>
+            <text x="190" y="196" class="muted" font-size="13">tip (pusher)</text>
+            <text x="240" y="128" class="muted" font-size="12" text-anchor="end">gap to edge</text>
+            <circle cx="420" cy="88" r="6" fill="none" stroke-width="2" class="arrow"/>
+            <line class="arrow" x1="336" y1="116" x2="410" y2="92" marker-end="url(#ah2)"/>
+            <text x="430" y="78" font-size="13">point 3 cm ahead on the line</text>
+            <text x="300" y="186" text-anchor="middle" font-size="13" font-weight="600">object</text>
+            <text x="40" y="30" font-size="13" font-weight="600">What the policy gets after every photo:</text>
+            <text x="40" y="50" class="muted" font-size="13">how far the object is from the line · where the line goes next · where the tip is,</text>
+            <text x="40" y="68" class="muted" font-size="13">measured from the object's edge · how much line is left</text>
+          </svg>
+        </div>
+        <figcaption>Everything is measured relative to the line and the object's edge, never in absolute table positions. That's why the policy can work on a new line and with a new object size.</figcaption>
+      </figure>
+    </section>
+
+    <!-- ROADMAP -->
+    <section id="roadmap">
+      <span class="eyebrow">Roadmap</span>
+      <h2>The whole job, in order</h2>
+      <div class="road">
+        <div class="phase">
+          <span class="where">A · Lab · once</span>
+          <h3>Set up</h3>
+          <ol start="0"><li>Check robot + camera</li><li>Viewing pose</li><li>Object setup (1b)</li><li>Calibrate</li></ol>
+        </div>
+        <div class="phase">
+          <span class="where">B · Lab · every pattern</span>
+          <h3>Collect demos</h3>
+          <ol start="3"><li>Teach the line</li><li>Check tracking</li><li>Dry run</li><li>Record 5–8 demos</li></ol>
+          <span class="loop">↻ repeat for each training pattern</span>
+        </div>
+        <div class="phase">
+          <span class="where">C · Laptop</span>
+          <h3>Train</h3>
+          <ol start="7"><li>Train on all demos (1 minute)</li></ol>
+        </div>
+        <div class="phase">
+          <span class="where">D · Lab</span>
+          <h3>Run + correct</h3>
+          <ol start="8"><li>Robot pushes by itself</li><li>Correct its mistakes, retrain</li></ol>
+          <span class="loop">↻ 3–4 rounds of 9 → 7</span>
+        </div>
+        <div class="phase">
+          <span class="where">E · Lab</span>
+          <h3>Final test</h3>
+          <ol start="10"><li>Test pattern it never saw, 5 runs each</li></ol>
+        </div>
+      </div>
+
+      <h3 style="margin-top:8px">Which pattern is for what</h3>
+      <div class="patterns">
+        <div class="pat"><svg viewBox="0 0 120 70"><path class="inkline" stroke-width="5" stroke-linecap="round" d="M12,36 H108"/></svg><span class="role train">Train</span>1 · Straight</div>
+        <div class="pat"><svg viewBox="0 0 120 70"><path class="inkline" stroke-width="5" stroke-linecap="round" d="M12,58 Q60,-6 108,58"/></svg><span class="role train">Train</span>2 · Arc</div>
+        <div class="pat"><svg viewBox="0 0 120 70"><path class="inkline" stroke-width="5" stroke-linecap="round" d="M10,52 C30,56 34,50 36,30 C38,14 50,12 82,12 C66,24 52,34 50,40 C48,50 80,54 110,57"/></svg><span class="role test">Test only</span>3 · S / Z wave</div>
+        <div class="pat"><svg viewBox="0 0 120 70"><path class="inkline" stroke-width="5" stroke-linecap="round" d="M8,56 C24,58 22,44 26,30 C30,12 60,8 90,12 C104,16 100,26 80,26 C60,26 50,28 50,40 C50,62 60,58 62,44 C64,34 70,34 96,36 C88,46 84,50 90,54 C96,58 104,58 112,60"/></svg><span class="role train">Train</span>4 · Long wave</div>
+        <div class="pat"><svg viewBox="0 0 120 70"><path class="inkline" stroke-width="5" stroke-linecap="round" d="M20,62 L62,34 C70,22 64,10 42,10 C18,10 12,24 14,30 C18,38 50,36 80,36 C96,38 104,46 110,54"/></svg><span class="role train">Train</span>5 · Loop</div>
+        <div class="pat"><svg viewBox="0 0 120 70"><path class="inkline" stroke-width="5" stroke-dasharray="7 5" d="M58,8 L56,36 M24,40 C20,56 30,66 42,62 C52,58 58,46 60,34 C52,30 36,30 28,34 M62,36 C76,40 90,44 98,38 C104,32 108,22 110,16"/></svg><span class="role train">Train</span>6 · Dashed loop</div>
+      </div>
+      <p class="caption">Also make 3–4 patterns of your own with black tape, about 1 cm wide (gentle S, zigzag, dashed curve). More shapes help the policy most on a new line. Never record demos on pattern 3: it is your honest test.</p>
+    </section>
+
+    <!-- BEFORE -->
+    <section id="before">
+      <span class="eyebrow">Before you start</span>
+      <h2>Checklist</h2>
+      <div class="step" style="gap:12px">
+        <ol class="do">
+          <li>Install once on the laptop:
+            <div class="run" style="margin-top:6px"><code>pip install pyniryo opencv-python numpy scipy scikit-learn joblib</code><button type="button" data-copy>Copy</button></div></li>
+          <li>Connect the laptop to the robot's Wi-Fi hotspot. The IP is <code>10.10.10.10</code>; with a network cable use <code>169.254.200.200</code> (set <code>ROBOT_IP</code> in <code>config.py</code>).</li>
+          <li>Open a terminal in the kit folder. <b>Run every script from here</b>, because data is saved to <code>data\</code> inside it:
+            <div class="run" style="margin-top:6px"><code>cd "...\AI-Project\test\ned2_lab"</code><button type="button" data-copy>Copy</button></div></li>
+          <li>Tape the paper sheet to the table at all 4 corners. Mark the start of the line with a small dot.</li>
+          <li>Clear the table around the sheet of anything with the object's colour.</li>
+          <li>Split the roles: one person types, the other keeps a hand on the <b>red emergency stop</b>. Swap every few demos.</li>
+        </ol>
+        <div class="tip"><b>Keys go to the camera window.</b> Click the camera window once before you press keys. Keys marked <span class="term">terminal</span> are typed in the black terminal window instead.</div>
+      </div>
+    </section>
+
+    <!-- RULES -->
+    <section id="rules">
+      <span class="eyebrow">The most important page</span>
+      <h2>What may move, and what must stay still</h2>
+      <p>Every saved number only fits the setup as it was when you saved it. If something on the “never move” list moves, the robot pushes in the wrong place, and it doesn't warn you. When in doubt, run the session check below.</p>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Thing</th><th>May it move?</th><th>If it moved anyway</th></tr></thead>
+          <tbody>
+            <tr><td><b>Robot base</b> and the table it stands on</td><td><span class="badge test">Never</span> after step 1</td><td>Redo step 1 → 2 → 3</td></tr>
+            <tr><td><b>Camera</b> (mount, angle, cable pulling on it)</td><td><span class="badge test">Never</span> after step 1</td><td>Redo step 1 → 2 → 3</td></tr>
+            <tr><td><b>Pattern sheet</b></td><td><span class="badge test">Only</span> when you change to the next pattern. Tape all 4 corners.</td><td>Redo step 3 → 4 → 5 for that sheet</td></tr>
+            <tr><td><b>Room light</b> (lamps, blinds, sun)</td><td>Keep it the same as during setup</td><td>Step 4 check. If the object is lost: <code>object_setup.py</code></td></tr>
+            <tr><td><b>Arm</b></td><td><span class="badge done">Yes</span>: by the scripts, or by hand in Free Motion (steps 1 and 2 only, holding it)</td><td>Nothing</td></tr>
+            <tr><td><b>Object</b></td><td><span class="badge done">Yes</span>, by hand <b>between</b> demos and runs. <b>Never during</b> a demo or a robot run.</td><td>During a demo: throw it away with <kbd>x</kbd>. During a test run: it doesn't count, run again.</td></tr>
+            <tr><td><code>STEP</code> and <code>MOVES_PER_LOOK</code> in config.py</td><td>Decide <b>before the first demo</b>, then never change</td><td>All demos must be recorded again</td></tr>
+            <tr><td>Camera mount type (from above vs. close-up next to the tool)</td><td>Decide <b>before the first demo</b></td><td>All demos must be recorded again</td></tr>
+            <tr><td><code>data\</code> folder</td><td>Never delete files. Bad demos go into <code>data\demos\_BAD\</code>.</td><td>Restore from your backup</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SESSION -->
+    <section id="session">
+      <span class="eyebrow">Every lab visit</span>
+      <h2>Start and end of every session</h2>
+      <p><b>You don't start from the beginning.</b> Everything is saved in <code>data\</code>. You only check that nothing moved, then continue where you stopped.</p>
+      <div class="cols">
+        <div>
+          <span class="label">Start (about 5 minutes)</span>
+          <ol class="checklist">
+            <li>Laptop on the robot's Wi-Fi, camera USB plugged in, emergency stop within reach.</li>
+            <li>Look: is the robot in the same place? Is the sheet still taped at its marks?</li>
+            <li>Terminal: <code>cd ...\test\ned2_lab</code></li>
+            <li>Run <code>python step4_track.py</code>. Put the object <b>on</b> the line at the <b>start, middle and end</b>, take your hand away, read “mm from line” each time. Write the 3 numbers in the notebook.</li>
+            <li>Decide with the box below, then continue where you stopped last time.</li>
+          </ol>
+        </div>
+        <div>
+          <span class="label">End (about 5 minutes)</span>
+          <ol class="checklist">
+            <li>Stop scripts with <kbd>q</kbd> (the arm goes up safely). Don't just close the window.</li>
+            <li>Fill in the notebook (numbers below).</li>
+            <li><b>Back up</b> the whole <code>data\</code> folder to a USB stick or the cloud, named with the date.</li>
+            <li>Leave the sheet taped. Write down which pattern is lying on the table.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="verdict">
+        <div class="good"><b>All 3 under ~5 mm</b>Everything still fits. Continue where you stopped.</div>
+        <div class="bad"><b>Same offset at all 3</b>(e.g. 15 mm everywhere) The sheet moved. Redo step 3 for this pattern, then 4 and 5.</div>
+        <div class="bad"><b>Small at start, big at end</b>The calibration doesn't fit anymore (robot or camera moved). Redo step 1 → 2 → 3.</div>
+        <div class="bad"><b>Object not found</b>Light changed or wrong size typed. Rerun <code>object_setup.py</code>.</div>
+      </div>
+    </section>
+
+    <!-- STEP 0 -->
+    <section id="s0">
+      <div class="step" data-card="s0">
+        <div class="step-head">
+          <span class="num">0</span>
+          <div class="titles"><h2>Check robot + camera</h2><span class="when">First lab visit, or when something doesn't connect</span></div>
+          <label class="check"><input type="checkbox" id="chk-s0" data-done="s0"> done</label>
+        </div>
+        <div class="run"><code>python ..\find_camera.py</code><button type="button" data-copy>Copy</button></div>
+        <div class="cols">
+          <div>
+            <span class="label">Do this</span>
+            <ol class="do">
+              <li>Run the command. It tries camera numbers 0 to 4 and saves <code>cam_0.jpg</code>, <code>cam_1.jpg</code> … for each one that works.</li>
+              <li>Open the pictures. Find the one taken by the <b>wrist camera</b> (not the laptop webcam).</li>
+              <li>Put that number in <code>config.py</code> → <code>CAMERA_INDEX</code>.</li>
+              <li>Optional: <code>python ..\test.py</code> checks the robot connection. It calibrates the arm and prints its position.</li>
+            </ol>
+          </div>
+          <div>
+            <span class="label">Keys</span>
+            <p class="caption">None. These scripts just run and print.</p>
+          </div>
+        </div>
+        <div class="rules"><div class="still"><h4>Keep still</h4><ul><li>Nothing yet</li></ul></div><div class="move"><h4>Okay to move</h4><ul><li>Camera cable: plug it in and leave it in</li></ul></div><div class="note"><h4>Write down</h4><ul><li>The wrist camera's number</li></ul></div></div>
+        <figure class="endshot" data-scene="s0"></figure>
+        <div class="done-when"><b>Done when</b><span>the robot connects and you know the wrist camera's number.</span></div>
+      </div>
+    </section>
+
+    <!-- STEP 1 -->
+    <section id="s1">
+      <div class="step" data-card="s1">
+        <div class="step-head">
+          <span class="num">1</span>
+          <div class="titles"><h2>Viewing pose</h2><span class="when">Once. Again only if the robot, table or sheet position changes.</span></div>
+          <label class="check"><input type="checkbox" id="chk-s1" data-done="s1"> done</label>
+        </div>
+        <div class="run"><code>python step1_view.py</code><button type="button" data-copy>Copy</button></div>
+        <div class="cols">
+          <div>
+            <span class="label">Do this</span>
+            <ol class="do">
+              <li>Hold the arm, press <kbd>m</kbd> (Free Motion). Now you can move it by hand.</li>
+              <li>Move the camera up over the sheet until the <b>whole line plus some paper around it</b> is in the picture.</li>
+              <li>Press <kbd>c</kbd>: the tool points straight down and the robot holds still.</li>
+              <li>Fix the light with <kbd>e</kbd>/<kbd>d</kbd> until the top text turns <b>green (OK)</b>.</li>
+              <li>Press <kbd>s</kbd> to save, then <kbd>q</kbd>.</li>
+            </ol>
+          </div>
+          <div>
+            <span class="label">Keys</span>
+            <table class="keys">
+              <tr><td><kbd>m</kbd></td><td>Free Motion on/off. <b>Hold the arm first!</b></td></tr>
+              <tr><td><kbd>c</kbd></td><td>Straighten: tool straight down, robot holds</td></tr>
+              <tr><td><kbd>e</kbd> <kbd>d</kbd></td><td>Image brighter / darker</td></tr>
+              <tr><td><kbd>a</kbd></td><td>Auto exposure on/off (better off)</td></tr>
+              <tr><td><kbd>s</kbd></td><td>Save pose + light</td></tr>
+              <tr><td><kbd>q</kbd> <kbd>Esc</kbd></td><td>Quit</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="rules"><div class="still"><h4>Keep still</h4><ul><li><b>After saving:</b> robot base, table, camera mount</li><li>Room light: keep it like this from now on</li></ul></div><div class="move"><h4>Okay to move</h4><ul><li>The arm, by hand in Free Motion, <b>holding it</b></li><li>Brightness with <kbd>e</kbd>/<kbd>d</kbd></li></ul></div><div class="note"><h4>Write down</h4><ul><li>Brightness value shown on screen (e.g. −6)</li><li>Date</li></ul></div></div>
+        <figure class="endshot" data-scene="s1"></figure>
+        <div class="done-when"><b>Done when</b><span>the terminal prints “SAVED viewing pose”. Check <code>data\view.jpg</code>: the full line is visible and the paper isn't washed out.</span></div>
+        <div class="tip"><b>Tip:</b> keep the light manual (not auto). Auto exposure changes the colours between photos, and the colour detection can then lose the object.</div>
+      </div>
+    </section>
+
+    <!-- STEP 1b -->
+    <section id="s1b">
+      <div class="step" data-card="s1b">
+        <div class="step-head">
+          <span class="num">1b</span>
+          <div class="titles"><h2>Object setup</h2><span class="when">Before step 2, again after step 2, and every time you use a different object</span></div>
+          <label class="check"><input type="checkbox" id="chk-s1b" data-done="s1b"> done</label>
+        </div>
+        <div class="run"><code>python object_setup.py</code><button type="button" data-copy>Copy</button></div>
+        <div class="cols">
+          <div>
+            <span class="label">Do this</span>
+            <ol class="do">
+              <li>Put the object on the sheet. The arm goes to the viewing pose.</li>
+              <li><b>Click on the object</b> in the camera window. Click the bright top <b>and</b> the darker side.</li>
+              <li>Look at the <b>mask</b> window: only the object should be white. Use <kbd>+</kbd>/<kbd>-</kbd> if parts are missing or other things show.</li>
+              <li>Slide the object around the sheet: the green outline must follow it everywhere.</li>
+              <li>Press <kbd>s</kbd>, then in the terminal type the name, the <b>height</b> in mm and the <b>diameter</b> in mm (use a ruler).</li>
+            </ol>
+          </div>
+          <div>
+            <span class="label">Keys</span>
+            <table class="keys">
+              <tr><td>click</td><td>Learn the colour from this spot (more clicks = more samples)</td></tr>
+              <tr><td><kbd>r</kbd></td><td>Forget the clicks, start again</td></tr>
+              <tr><td><kbd>+</kbd> <kbd>-</kbd></td><td>Colour range wider / narrower</td></tr>
+              <tr><td><kbd>b</kbd></td><td>Take the empty-sheet photo (object OFF the sheet)</td></tr>
+              <tr><td><kbd>m</kbd></td><td>Switch colour ↔ background detection</td></tr>
+              <tr><td><kbd>s</kbd></td><td>Save, then type name + size <span class="term">terminal</span></td></tr>
+              <tr><td><kbd>q</kbd> <kbd>Esc</kbd></td><td>Quit without saving</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="rules"><div class="still"><h4>Keep still</h4><ul><li>Room light (as it will be during demos)</li></ul></div><div class="move"><h4>Okay to move</h4><ul><li>The object, freely: test all 4 corners</li></ul></div><div class="note"><h4>Write down</h4><ul><li>Object name, diameter, height (ruler, mm)</li><li>Colour range shown (H … – …)</li></ul></div></div>
+        <figure class="endshot" data-scene="s1b"></figure>
+        <div class="done-when"><b>Done when</b><span>the terminal prints “SAVED object …”. After step 2, run it once more: it then suggests a diameter from the camera, which should match your ruler within a few mm.</span></div>
+        <div class="warn"><b>Grey, black, white or metal object?</b> Colour won't work. Take the object off the sheet, press <kbd>b</kbd> (empty photo), put it back and press <kbd>m</kbd> (background mode). Retake the empty photo every time the sheet moves or the light changes. White objects on white paper can't be found at all.</div>
+      </div>
+    </section>
+
+    <!-- STEP 2 -->
+    <section id="s2">
+      <div class="step" data-card="s2">
+        <div class="step-head">
+          <span class="num">2</span>
+          <div class="titles"><h2>Calibrate</h2><span class="when">Once, after step 1. Again if the robot, table or camera moves.</span></div>
+          <label class="check"><input type="checkbox" id="chk-s2" data-done="s2"> done</label>
+        </div>
+        <div class="run"><code>python step2_calibrate.py</code><button type="button" data-copy>Copy</button></div>
+        <p>This teaches the robot where a camera pixel is on the table. The object is the marker: you show it in the photo, then touch its top with the tip.</p>
+        <div class="cols">
+          <div>
+            <span class="label">Do this: repeat 8–10 times</span>
+            <ol class="do">
+              <li><b>A</b> · Put the object somewhere new (corners + middle of the sheet). Press <kbd>Space</kbd> for the photo.</li>
+              <li><b>B</b> · Hold the arm, press <kbd>m</kbd>, bring the tip <b>1–2 cm above the centre of the object's top</b>. Don't touch it yet.</li>
+              <li>Press <kbd>c</kbd>: the arm lifts 1.5 cm, points straight down and holds.</li>
+              <li>Centre it with <kbd>i</kbd><kbd>k</kbd><kbd>j</kbd><kbd>l</kbd>. Then press <kbd>o</kbd> (2 mm down each press) until the tip <b>just touches</b> the top.</li>
+              <li>Press <kbd>Space</kbd>: the point is saved and the arm goes back up.</li>
+            </ol>
+            <div class="tip"><b>Two heights:</b> do about half the points with the object on the paper and half with the object <b>standing on a box or book 3–5 cm high</b>. Then a different-height object later needs no new calibration. The bottom line on screen shows the heights you've covered.</div>
+            <ol class="do" start="6">
+              <li>Once, at any time: tip 1–2 cm above the <b>paper</b> → <kbd>c</kbd> → <kbd>o</kbd> until it just touches the paper → <kbd>z</kbd> (table height).</li>
+              <li>Press <kbd>f</kbd> to finish.</li>
+            </ol>
+          </div>
+          <div>
+            <span class="label">Keys</span>
+            <table class="keys">
+              <tr><td><kbd>Space</kbd></td><td>A: take photo · B: record point</td></tr>
+              <tr><td><kbd>m</kbd></td><td>Free Motion on/off (hold the arm!)</td></tr>
+              <tr><td><kbd>c</kbd></td><td>Straighten: lifts 1.5 cm, points down, holds. <b>Never while touching!</b></td></tr>
+              <tr><td><kbd>i</kbd> <kbd>k</kbd></td><td>Nudge 2 mm forward / back</td></tr>
+              <tr><td><kbd>j</kbd> <kbd>l</kbd></td><td>Nudge 2 mm left / right</td></tr>
+              <tr><td><kbd>u</kbd> <kbd>o</kbd></td><td>2 mm up / down (<kbd>o</kbd> = lower onto the top)</td></tr>
+              <tr><td><kbd>z</kbd></td><td>Save table height (held tip just touching the paper)</td></tr>
+              <tr><td><kbd>x</kbd></td><td>Undo last point</td></tr>
+              <tr><td><kbd>f</kbd></td><td>Finish + save (≥ 6 points + table height)</td></tr>
+              <tr><td><kbd>q</kbd> <kbd>Esc</kbd></td><td>Quit, nothing saved</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="rules"><div class="still"><h4>Keep still</h4><ul><li>Robot base, camera, table</li><li>Don't press <kbd>c</kbd> while the tip touches something</li></ul></div><div class="move"><h4>Okay to move</h4><ul><li>The object (new place for every point)</li><li>The box under it (half the points)</li><li>The arm in Free Motion</li></ul></div><div class="note"><h4>Write down</h4><ul><li><b>Every error per point</b> and the largest one</li><li>Table height (mm)</li><li>Number of points, heights covered</li></ul></div></div>
+        <figure class="endshot" data-scene="s2"></figure>
+        <div class="warn"><b>Never press <kbd>c</kbd> while the tip touches the paper or the object.</b> Turning the tool then pushes it into the table and the robot stops with a collision. If that happens, the script clears the stop and keeps running: lift with <kbd>u</kbd> and go on. The script also refuses a point when the tip is still up at the viewing pose.</div>
+        <div class="done-when"><b>Done when</b><span>it prints “camera model saved” and every error per point is <b>under ~5 mm</b>. <b>Copy the error list into the notebook</b>; it isn't saved anywhere else. If one point is much worse, undo it with <kbd>x</kbd> and redo it.</span></div>
+      </div>
+    </section>
+
+    <!-- PATTERNS -->
+    <section id="patterns">
+      <span class="eyebrow">Steps 3 → 6, once per pattern</span>
+      <h2>Pattern plan</h2>
+      <p>Work through the patterns in this order: easy shapes first, so you can test training early. Type exactly these names in step 3, so the training output and your notes match.</p>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Order</th><th>Pattern</th><th>Name in step 3</th><th>Good demos</th><th>Recovery demos</th><th>Use</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>1 · Straight</td><td><code>steright_line</code> (already taught)</td><td>5</td><td>1</td><td><span class="badge train">train</span></td></tr>
+            <tr><td>2</td><td>2 · Arc</td><td><code>p2_arc</code></td><td>6</td><td>2</td><td><span class="badge train">train</span></td></tr>
+            <tr><td>–</td><td colspan="5">After patterns 1 + 2: run step 7 + a few step 8 runs once, to find problems early.</td></tr>
+            <tr><td>3</td><td>4 · Long wave</td><td><code>p4_wave</code></td><td>8</td><td>2</td><td><span class="badge train">train</span></td></tr>
+            <tr><td>4</td><td>5 · Loop</td><td><code>p5_loop</code></td><td>8</td><td>2</td><td><span class="badge train">train</span></td></tr>
+            <tr><td>5</td><td>6 · Dashed loop</td><td><code>p6_dashed</code></td><td>8</td><td>2</td><td><span class="badge train">train</span></td></tr>
+            <tr><td>6</td><td>Own: gentle S (tape)</td><td><code>own_s</code></td><td>6</td><td>1</td><td><span class="badge train">train</span></td></tr>
+            <tr><td>7</td><td>Own: zigzag (tape)</td><td><code>own_zigzag</code></td><td>6</td><td>1</td><td><span class="badge train">train</span></td></tr>
+            <tr><td>last</td><td>3 · S / Z wave</td><td><code>p3_test</code></td><td><b>0, never!</b></td><td>0</td><td><span class="badge test">test only</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="caption">Total about 47 good + 11 recovery demos. Use 2–3 different objects across them (e.g. the red cylinder plus one other). Run <code>object_setup.py</code> every time you switch objects.</p>
+
+      <div class="step" style="gap:12px">
+        <h3>Changing to the next pattern: always this order</h3>
+        <ol class="checklist">
+          <li>Stop all scripts with <kbd>q</kbd>.</li>
+          <li>Take the old sheet away. Lay the new one where the camera sees all of it. <b>Tape all 4 corners</b> and mark the start of the line with a dot.</li>
+          <li><code>python step3_path.py</code>: teach the line and type the name from the table. Open the check photo <code>data\paths\&lt;name&gt;.jpg</code>: the green line must lie on the black line.</li>
+          <li><code>python step4_track.py</code>: the 3-point check (start, middle, end under ~5 mm).</li>
+          <li><code>python step5_follow.py</code>: dry run without the object.</li>
+          <li><code>python step6_demos.py</code>: record the demos from the table. <b>Don't touch the sheet until all demos for this pattern are done.</b></li>
+        </ol>
+        <div class="tip"><b>Going back to an old pattern on another day?</b> That's fine. Lay it down, tape it, and redo step 3 with the <b>same name</b>. Old demos are not affected, because every demo stores its own copy of the line.</div>
+        <div class="warn"><b>Redo step 3 for the current pattern when:</b> the sheet was bumped or re-taped · the session check shows the same offset at all 3 points · the check photo shows the green line beside the black line · it's a new day and the check fails.</div>
+      </div>
+    </section>
+
+    <!-- STEP 3 -->
+    <section id="s3">
+      <div class="step" data-card="s3">
+        <div class="step-head">
+          <span class="num">3</span>
+          <div class="titles"><h2>Teach the line</h2><span class="when">Every time you put down a new pattern sheet</span></div>
+          <label class="check"><input type="checkbox" id="chk-s3" data-done="s3"> done</label>
+        </div>
+        <div class="run"><code>python step3_path.py</code><button type="button" data-copy>Copy</button></div>
+        <div class="cols">
+          <div>
+            <span class="label">Do this</span>
+            <ol class="do">
+              <li><b>First:</b> tape the sheet at all 4 corners. It must not move from now on.</li>
+              <li>Put the object <b>on the line at the START</b>, centred on the line, take your hand away, press <kbd>Space</kbd>.</li>
+              <li>Slide it about <b>3 cm</b> further along the line, hand away, <kbd>Space</kbd>.</li>
+              <li>Repeat until the GOAL end. At a crossing, just keep following the line.</li>
+              <li>Press <kbd>f</kbd> and type a pattern name in the terminal, e.g. <code>p4_wave</code>.</li>
+            </ol>
+          </div>
+          <div>
+            <span class="label">Keys</span>
+            <table class="keys">
+              <tr><td><kbd>Space</kbd></td><td>Add a point where the object is</td></tr>
+              <tr><td><kbd>x</kbd></td><td>Undo last point</td></tr>
+              <tr><td><kbd>f</kbd></td><td>Finish (≥ 5 points), then type name <span class="term">terminal</span></td></tr>
+              <tr><td><kbd>q</kbd> <kbd>Esc</kbd></td><td>Quit, nothing saved</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="rules"><div class="still"><h4>Keep still</h4><ul><li><b>The sheet</b>: from now until all demos for this pattern are done</li><li>Robot, camera</li></ul></div><div class="move"><h4>Okay to move</h4><ul><li>Only the object, slid along the line</li></ul></div><div class="note"><h4>Write down</h4><ul><li>Pattern name, line length (cm), number of points</li><li>Check photo OK? (yes/no)</li></ul></div></div>
+        <figure class="endshot" data-scene="s3"></figure>
+        <div class="done-when"><b>Done when</b><span>the orange preview curve lies on the black line from start to goal, it prints “SAVED data/path.npz”, and the check photo <code>data\paths\&lt;name&gt;.jpg</code> shows the green line on the black line.</span></div>
+        <div class="tip"><b>Tip:</b> use more points on tight curves and corners (every 1.5–2 cm). Each pattern gets a copy in <code>data\paths\</code>, and every demo stores the line it was recorded on, so you can mix patterns in training.</div>
+      </div>
+    </section>
+
+    <!-- STEP 4 -->
+    <section id="s4">
+      <div class="step" data-card="s4">
+        <div class="step-head">
+          <span class="num">4</span>
+          <div class="titles"><h2>Check tracking</h2><span class="when">After step 3, and when the light changes</span></div>
+          <label class="check"><input type="checkbox" id="chk-s4" data-done="s4"> done</label>
+        </div>
+        <div class="run"><code>python step4_track.py</code><button type="button" data-copy>Copy</button></div>
+        <div class="cols">
+          <div>
+            <span class="label">Do this</span>
+            <ol class="do">
+              <li>Check the <b>green line lies on the black line</b>.</li>
+              <li>Move the object by hand all over the sheet. The red circle must follow it.</li>
+              <li>The 3-point check: put the object <b>on</b> the line at the <b>start, middle and end</b>, hand away, read “mm from line”. All 3 should be <b>under ~5 mm</b>. If not, see “Every session” above.</li>
+            </ol>
+          </div>
+          <div>
+            <span class="label">Keys</span>
+            <table class="keys">
+              <tr><td><kbd>t</kbd></td><td>Colour sliders on/off (for fine-tuning)</td></tr>
+              <tr><td><kbd>s</kbd></td><td>Save the slider colour range</td></tr>
+              <tr><td><kbd>q</kbd> <kbd>Esc</kbd></td><td>Quit</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="rules"><div class="still"><h4>Keep still</h4><ul><li>Sheet, robot, camera</li></ul></div><div class="move"><h4>Okay to move</h4><ul><li>The object by hand (to test)</li></ul></div><div class="note"><h4>Write down</h4><ul><li>“mm from line” at start / middle / end</li></ul></div></div>
+        <figure class="endshot" data-scene="s4"></figure>
+        <div class="done-when"><b>Done when</b><span>the object is found everywhere and the numbers change smoothly as you move it.</span></div>
+        <div class="tip"><b>Your hand in the picture:</b> after calibration (step 2), the code only accepts a blob that has the object's <b>size</b> and is <b>round</b>. Hands, arms and the floor are ignored. While your hand covers the object, “puck NOT found” is normal. Let go, then check. If the object is never found after step 2, the diameter you typed in <code>object_setup.py</code> is probably wrong.</div>
+        <div class="tip"><b>Red objects with the sliders:</b> keep H low above H high (e.g. 170 and 10). That's how red wraps around the colour wheel. Usually it's easier to just rerun <code>object_setup.py</code>.</div>
+      </div>
+    </section>
+
+    <!-- STEP 5 -->
+    <section id="s5">
+      <div class="step" data-card="s5">
+        <div class="step-head">
+          <span class="num">5</span>
+          <div class="titles"><h2>Dry run (safety test)</h2><span class="when">After step 3, before the first demo on a pattern</span></div>
+          <label class="check"><input type="checkbox" id="chk-s5" data-done="s5"> done</label>
+        </div>
+        <div class="run"><code>python step5_follow.py</code><button type="button" data-copy>Copy</button></div>
+        <div class="cols">
+          <div>
+            <span class="label">Do this</span>
+            <ol class="do">
+              <li><b>Take the object off the sheet.</b> Press <kbd>Enter</kbd> in the terminal.</li>
+              <li>The tip drives along the line at pushing height. Watch it the whole way.</li>
+            </ol>
+          </div>
+          <div>
+            <span class="label">Keys</span>
+            <table class="keys">
+              <tr><td><kbd>Enter</kbd></td><td>Start <span class="term">terminal</span></td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd></td><td>Stop; arm lifts and goes up <span class="term">terminal</span></td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="rules"><div class="still"><h4>Keep still</h4><ul><li>Sheet. No object on it!</li><li>Hand near the emergency stop</li></ul></div><div class="move"><h4>Okay to move</h4><ul><li>Nothing: just watch</li></ul></div><div class="note"><h4>Write down</h4><ul><li>OK / scraping / too high</li></ul></div></div>
+        <figure class="endshot" data-scene="s5"></figure>
+        <div class="done-when"><b>Done when</b><span>the tip stays above the black line, close to the paper but never scraping it.</span></div>
+        <div class="warn"><b>Scraping the paper?</b> The table height is wrong. Redo the <kbd>z</kbd> part of step 2. <b>Off the line?</b> Redo step 2 (calibration) or step 3.</div>
+      </div>
+    </section>
+
+    <!-- STEP 6 -->
+    <section id="s6">
+      <div class="step" data-card="s6">
+        <div class="step-head">
+          <span class="num">6</span>
+          <div class="titles"><h2>Record demos (you push)</h2><span class="when">5–8 demos per training pattern, plus 1–2 recovery demos</span></div>
+          <label class="check"><input type="checkbox" id="chk-s6" data-done="s6"> done</label>
+        </div>
+        <div class="run"><code>python step6_demos.py</code><button type="button" data-copy>Copy</button></div>
+        <div class="cols">
+          <div>
+            <span class="label">Do this</span>
+            <ol class="do">
+              <li>Put the object at the START. Press <kbd>Enter</kbd> in the terminal.</li>
+              <li>The arm takes a photo and lowers the tip behind the object.</li>
+              <li>Click the camera window. Push with <kbd>w</kbd><kbd>a</kbd><kbd>s</kbd><kbd>d</kbd>, up to 4 moves. After 4 it looks again by itself.</li>
+              <li>Keep going until “GOAL REACHED”, then <kbd>g</kbd> to save.</li>
+              <li>Back in the terminal: <kbd>Enter</kbd> for the next demo, or <code>q</code> + <kbd>Enter</kbd> to stop.</li>
+            </ol>
+          </div>
+          <div>
+            <span class="label">Keys</span>
+            <table class="keys">
+              <tr><td><kbd>w</kbd> <kbd>a</kbd> <kbd>s</kbd> <kbd>d</kbd></td><td>Move tip 8 mm up / left / down / right <b>as seen in the photo</b></td></tr>
+              <tr><td><kbd>Space</kbd></td><td>Look again now (fewer than 4 moves)</td></tr>
+              <tr><td><kbd>b</kbd></td><td>Put the tip behind the object again</td></tr>
+              <tr><td><kbd>g</kbd></td><td>Goal reached → SAVE demo</td></tr>
+              <tr><td><kbd>x</kbd></td><td>Throw this demo away</td></tr>
+              <tr><td><kbd>q</kbd> <kbd>Esc</kbd></td><td>Quit (current demo not saved)</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="rules"><div class="still"><h4>Keep still</h4><ul><li><b>Don't touch the object or sheet during a demo.</b> Bumped? <kbd>x</kbd> and redo</li><li>Same way of pushing every time</li></ul></div><div class="move"><h4>Okay to move</h4><ul><li>The object: to the START before each demo; 1–2 cm off the line for recovery demos</li></ul></div><div class="note"><h4>Write down</h4><ul><li>Per pattern: good demos, recovery demos, thrown away</li><li>Which object was used</li></ul></div></div>
+        <figure class="endshot" data-scene="s6"></figure>
+        <div class="done-when"><b>Done when</b><span>every training pattern has 5–8 good demos. Aim for 40–50 in total.</span></div>
+        <div class="tip"><b>How to make good demos:</b> push in short, steady moves and always the same way, because the policy copies your habits. On curves, push a little toward the inside. Start from slightly different spots. For <b>recovery demos</b>, put the object 1–2 cm off the line and push it back on: these teach the robot to fix its own mistakes. Use 2–3 different objects across your demos. Run <code>object_setup.py</code> when you switch.</div>
+        <div class="warn"><b>Bad demo saved by mistake?</b> Don't delete it. Move it into a folder <code>data\demos\_BAD\</code>. Training only reads files directly inside <code>data\demos\</code>.</div>
+      </div>
+    </section>
+
+    <!-- STEP 7 -->
+    <section id="s7">
+      <div class="step" data-card="s7">
+        <div class="step-head">
+          <span class="num">7</span>
+          <div class="titles"><h2>Train</h2><span class="when">After collecting demos, and after every correction round. No robot needed.</span></div>
+          <label class="check"><input type="checkbox" id="chk-s7" data-done="s7"> done</label>
+        </div>
+        <div class="run"><code>python step7_train.py</code><button type="button" data-copy>Copy</button></div>
+        <div class="cols">
+          <div>
+            <span class="label">What it prints</span>
+            <ol class="do">
+              <li>How many demos and photos it found.</li>
+              <li>Which <b>objects</b> and <b>patterns</b> are in the demos. It warns if there are fewer than 2 objects or 3 patterns.</li>
+              <li>A score <b>R²</b>: 1.0 = perfect copy of you; above 0.6 is usable.</li>
+            </ol>
+          </div>
+          <div>
+            <span class="label">Keys</span>
+            <p class="caption">None. Takes about a minute.</p>
+          </div>
+        </div>
+        <div class="rules"><div class="still"><h4>Keep still</h4><ul><li>Nothing: laptop only</li></ul></div><div class="move"><h4>Okay to move</h4><ul><li>Bad demos into <code>data\demos\_BAD\</code> before training</li></ul></div><div class="note"><h4>Write down</h4><ul><li>Demos, photos, <b>R²</b>, objects and patterns listed</li></ul></div></div>
+        <figure class="endshot" data-scene="s7"></figure>
+        <div class="done-when"><b>Done when</b><span>it prints “SAVED data/policy.joblib”.</span></div>
+        <div class="tip"><b>R² is not success.</b> A good score only means the model copies your demos well. Whether it pushes well is only known on the robot (step 8). Write R² down for the report every time you train.</div>
+      </div>
+    </section>
+
+    <!-- STEP 8 -->
+    <section id="s8">
+      <div class="step" data-card="s8">
+        <div class="step-head">
+          <span class="num">8</span>
+          <div class="titles"><h2>Robot pushes by itself</h2><span class="when">After training. Hand on the emergency stop.</span></div>
+          <label class="check"><input type="checkbox" id="chk-s8" data-done="s8"> done</label>
+        </div>
+        <div class="run"><code>python step8_run.py</code><button type="button" data-copy>Copy</button></div>
+        <div class="cols">
+          <div>
+            <span class="label">Do this</span>
+            <ol class="do">
+              <li>Put the object at the START, press <kbd>Enter</kbd> in the terminal.</li>
+              <li>Watch. Pink arrows show the moves it plans next.</li>
+              <li>At the end it prints the result: GOAL REACHED, object left the line, or object lost.</li>
+            </ol>
+          </div>
+          <div>
+            <span class="label">Keys</span>
+            <table class="keys">
+              <tr><td><kbd>Enter</kbd></td><td>Start <span class="term">terminal</span></td></tr>
+              <tr><td><kbd>b</kbd></td><td>Put the tip behind the object again</td></tr>
+              <tr><td><kbd>q</kbd> <kbd>Esc</kbd></td><td>Stop</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="rules"><div class="still"><h4>Keep still</h4><ul><li><b>Never help the object by hand</b>: that would fake the result</li><li>Sheet, robot, camera</li></ul></div><div class="move"><h4>Okay to move</h4><ul><li>The object to the START before each run</li></ul></div><div class="note"><h4>Write down</h4><ul><li>Result (GOAL / left line / lost), photos used</li><li>Where it went wrong</li></ul></div></div>
+        <figure class="endshot" data-scene="s8"></figure>
+        <div class="done-when"><b>Done when</b><span>it reaches the goal on a training pattern. Don't expect it every time yet; step 9 fixes that.</span></div>
+      </div>
+    </section>
+
+    <!-- STEP 9 -->
+    <section id="s9">
+      <div class="step" data-card="s9">
+        <div class="step-head">
+          <span class="num">9</span>
+          <div class="titles"><h2>Correct + retrain (DAgger)</h2><span class="when">3–4 rounds. This is what makes it reliable.</span></div>
+          <label class="check"><input type="checkbox" id="chk-s9" data-done="s9"> done</label>
+        </div>
+        <div class="run"><code>python step8_run.py --correct</code><button type="button" data-copy>Copy</button></div>
+        <p>The robot shows its plan before every push. You either accept it or take over. Your corrections are saved as a new demo, so the next training learns exactly the situations where it went wrong.</p>
+        <div class="cols">
+          <div>
+            <span class="label">One round</span>
+            <ol class="do">
+              <li>Run with <code>--correct</code>, 2–3 runs on different training patterns.</li>
+              <li>For each plan (pink arrows): good → <kbd>Enter</kbd>. Wrong → push yourself with <kbd>w</kbd><kbd>a</kbd><kbd>s</kbd><kbd>d</kbd>, then <kbd>Space</kbd>.</li>
+              <li>Run <code>python step7_train.py</code> again.</li>
+              <li>Test with plain <code>step8_run.py</code>. Write down the result.</li>
+            </ol>
+          </div>
+          <div>
+            <span class="label">Keys</span>
+            <table class="keys">
+              <tr><td><kbd>Enter</kbd></td><td>OK, do these moves</td></tr>
+              <tr><td><kbd>w</kbd> <kbd>a</kbd> <kbd>s</kbd> <kbd>d</kbd></td><td>Take over: push yourself</td></tr>
+              <tr><td><kbd>Space</kbd></td><td>Done taking over, look again</td></tr>
+              <tr><td><kbd>b</kbd></td><td>Tip behind the object again</td></tr>
+              <tr><td><kbd>q</kbd> <kbd>Esc</kbd></td><td>Stop (run is saved as <code>…_corr</code>)</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="rules"><div class="still"><h4>Keep still</h4><ul><li>Same as step 8</li></ul></div><div class="move"><h4>Okay to move</h4><ul><li>Take over with <kbd>w</kbd><kbd>a</kbd><kbd>s</kbd><kbd>d</kbd> when the arrows are wrong</li></ul></div><div class="note"><h4>Write down</h4><ul><li>Round number, how many corrections</li><li>R² after retraining, success of the next plain run</li></ul></div></div>
+        <figure class="endshot" data-scene="s9"></figure>
+        <figure class="figure">
+          <div class="scroll">
+            <svg viewBox="0 0 560 230" width="560" role="img" aria-label="Simulation: success on new object sizes per correction round: 27, 90, 77, 83, 77 percent">
+              <line class="grid" x1="60" y1="30" x2="540" y2="30"/>
+              <line class="grid" x1="60" y1="105" x2="540" y2="105"/>
+              <line class="grid" x1="60" y1="180" x2="540" y2="180"/>
+              <text x="50" y="34" text-anchor="end" class="muted" font-size="12">100%</text>
+              <text x="50" y="109" text-anchor="end" class="muted" font-size="12">50%</text>
+              <text x="50" y="184" text-anchor="end" class="muted" font-size="12">0%</text>
+              <!-- 0..100% maps to y 180..30 (1.5 px per %) -->
+              <rect class="bar0" x="80"  y="139.5" width="56" height="40.5"/><text x="108" y="132" text-anchor="middle" font-size="13" font-weight="600">27%</text>
+              <rect class="bar"  x="176" y="45"    width="56" height="135"/><text x="204" y="38" text-anchor="middle" font-size="13" font-weight="600">90%</text>
+              <rect class="bar"  x="272" y="64.5"  width="56" height="115.5"/><text x="300" y="57" text-anchor="middle" font-size="13" font-weight="600">77%</text>
+              <rect class="bar"  x="368" y="55.5"  width="56" height="124.5"/><text x="396" y="48" text-anchor="middle" font-size="13" font-weight="600">83%</text>
+              <rect class="bar"  x="464" y="64.5"  width="56" height="115.5"/><text x="492" y="57" text-anchor="middle" font-size="13" font-weight="600">77%</text>
+              <text x="108" y="200" text-anchor="middle" class="muted" font-size="12">demos only</text>
+              <text x="204" y="200" text-anchor="middle" class="muted" font-size="12">round 1</text>
+              <text x="300" y="200" text-anchor="middle" class="muted" font-size="12">round 2</text>
+              <text x="396" y="200" text-anchor="middle" class="muted" font-size="12">round 3</text>
+              <text x="492" y="200" text-anchor="middle" class="muted" font-size="12">round 4</text>
+              <text x="60" y="222" class="muted" font-size="12">Success on object sizes never seen in training (simulation, 30 runs each)</text>
+            </svg>
+          </div>
+          <figcaption>Simulation only, not the real robot. One correction round gave the biggest jump. Later rounds bounce around because each test is only 30 runs.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- STEP 10 -->
+    <section id="s10">
+      <div class="step" data-card="s10">
+        <div class="step-head">
+          <span class="num">10</span>
+          <div class="titles"><h2>Final test on a pattern it never saw</h2><span class="when">When steps 8–9 work on training patterns</span></div>
+          <label class="check"><input type="checkbox" id="chk-s10" data-done="s10"> done</label>
+        </div>
+        <ol class="do">
+          <li>Put down <b>pattern 3</b> (never used for demos). Run step 3 (teach the line), step 4 (check), step 5 (dry run).</li>
+          <li>Run <code>python step8_run.py</code> <b>5 times</b>. Write down each result.</li>
+          <li>Do the same with a second object (different colour or size): run <code>object_setup.py</code> first.</li>
+        </ol>
+        <div class="tbl">
+          <table>
+            <thead><tr><th>Run</th><th>Pattern</th><th>Object</th><th>Result</th><th>Photos used</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>p3_wave (test)</td><td>red cylinder</td><td>GOAL / left line / lost</td><td>…</td><td>where it went wrong</td></tr>
+              <tr><td>2–5</td><td>…</td><td>…</td><td>…</td><td>…</td><td>…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="rules"><div class="still"><h4>Keep still</h4><ul><li><b>Pattern 3 must never have been used for demos</b></li><li>No help by hand</li></ul></div><div class="move"><h4>Okay to move</h4><ul><li>The object to the START, 5 runs per object</li></ul></div><div class="note"><h4>Write down</h4><ul><li>Every run in the results table</li><li>Model version (which round)</li></ul></div></div>
+        <figure class="endshot" data-scene="s10"></figure>
+        <div class="done-when"><b>Done when</b><span>you have a results table for the test pattern: demos only vs. after each correction round, 5 runs each. That's the core of your report.</span></div>
+      </div>
+    </section>
+
+    <!-- NOTEBOOK -->
+    <section id="notebook">
+      <span class="eyebrow">For your report</span>
+      <h2>Lab notebook: what to write down</h2>
+      <p>Some numbers are only printed once and never saved (the calibration errors, the 3-point check, test results). Copy this template into a shared document and fill one block per session.</p>
+      <div class="run multi"><code>DATE: ________   PEOPLE: ________   ROBOT / TABLE: ________
+SESSION CHECK  start __ mm   middle __ mm   end __ mm   -> ok / redo step 3 / redo 1-2-3
+SETUP     camera index __   brightness __   table height __ mm
+OBJECT    name ________   diameter __ mm   height __ mm   colour H __-__
+CALIB     points __   heights __ / __ cm   errors (mm) ______________   max __ mm
+PATTERN   name ________   length __ cm   points __   check photo ok? __
+DEMOS     pattern ______  object ______  good __  recovery __  thrown away __
+TRAIN     demos __   photos __   R^2 __   objects ______   patterns ______
+RUN       pattern ______  object ______  round __  result ______  photos __
+          where it went wrong: ________________________________
+NOTES     (anything that moved, light changes, problems)</code><button type="button" data-copy>Copy</button></div>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Number</th><th>Where you see it</th><th>Why it matters</th></tr></thead>
+          <tbody>
+            <tr><td>Calibration errors</td><td>Terminal, end of step 2</td><td>Under 5 mm = good. Proves the camera ↔ robot link in the report.</td></tr>
+            <tr><td>3-point check</td><td>Step 4 window, “mm from line”</td><td>Shows that nothing moved between sessions.</td></tr>
+            <tr><td>Demo counts per pattern and object</td><td>Step 6 terminal (“SAVED …”), step 7 summary</td><td>Report: how much data you needed.</td></tr>
+            <tr><td>R²</td><td>Step 7 terminal</td><td>How well the model copies you. Track it per round.</td></tr>
+            <tr><td>Run results</td><td>Step 8 terminal: “Result: …”</td><td>The main result: success out of 5, demos only vs. after each correction round.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- EXAM -->
+    <section id="exam">
+      <span class="eyebrow">Exam day</span>
+      <h2>New pattern, maybe a new object</h2>
+      <div class="road">
+        <div class="phase"><span class="where">1 · new object?</span><p>Run <code>object_setup.py</code>: click it, type height + diameter. No recalibration if step 2 used two heights.</p></div>
+        <div class="phase"><span class="where">2 · new sheet</span><p>Tape it down. Run <code>step3_path.py</code> to teach the line (about 2 minutes), then <code>step4_track.py</code>.</p></div>
+        <div class="phase"><span class="where">3 · safety</span><p>Run <code>step5_follow.py</code> without the object.</p></div>
+        <div class="phase"><span class="where">4 · go</span><p>Object at the start, <code>step8_run.py</code>, hand on the e-stop.</p></div>
+      </div>
+      <div class="warn"><b>Ask Prof. Nierhoff early:</b> step 3 means a person shows the robot the new line once, by sliding the object along it. The robot does not find the line in the camera image by itself. If the exam requires the robot to find the line without help, that part still has to be built. Also ask whether the exam line is dashed and whether it crosses itself.</div>
+    </section>
+
+    <!-- REDO -->
+    <section id="redo">
+      <span class="eyebrow">Reference</span>
+      <h2>When to redo what</h2>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>What changed</th><th>Run again</th></tr></thead>
+          <tbody>
+            <tr><td>Robot, table or camera moved / bumped</td><td>Step 1 → step 2 → step 3 for the current sheet</td></tr>
+            <tr><td>Different object</td><td><code>object_setup.py</code> (background mode: also <kbd>b</kbd> empty photo)</td></tr>
+            <tr><td>New or moved pattern sheet</td><td>Step 3 → 4 → 5 (background mode: new empty photo)</td></tr>
+            <tr><td>Light very different (sun, lamps)</td><td>Step 4 check; if lost, <code>object_setup.py</code></td></tr>
+            <tr><td>New demos or corrections recorded</td><td>Step 7</td></tr>
+            <tr><td>Start of every lab session</td><td>Only the session check (step 4, 3 points). The robot's own motor calibration when a script connects is normal.</td></tr>
+            <tr><td>Session check: same offset at all 3 points</td><td>Step 3 → 4 → 5 for this pattern</td></tr>
+            <tr><td>Session check: offset grows along the line</td><td>Step 1 → 2 → 3</td></tr>
+            <tr><td>A demo where the object or sheet was bumped</td><td>Throw it away (<kbd>x</kbd>), or move the file into <code>_BAD</code></td></tr>
+            <tr><td>Changed <code>STEP</code> or <code>MOVES_PER_LOOK</code></td><td>All demos again (old ones don't fit anymore)</td></tr>
+            <tr><td>Robot pushes badly on one pattern</td><td>A correction round (step 9) on that pattern, then step 7</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- FILES -->
+    <section id="files">
+      <span class="eyebrow">Reference</span>
+      <h2>Where everything is saved</h2>
+<pre class="tree">ned2_lab\
+├── config.py            <span class="c">settings: robot IP, camera number, step size, tolerances</span>
+└── data\
+    ├── setup.json       <span class="c">viewing pose, light, table height, object (colour + size)</span>
+    ├── view.jpg         <span class="c">photo from the viewing pose (step 1)</span>
+    ├── calib.npz        <span class="c">camera model: pixel ↔ robot (step 2)</span>
+    ├── background.png   <span class="c">empty-sheet photo (background mode only)</span>
+    ├── path.npz         <span class="c">the CURRENT pattern (step 3)</span>
+    ├── paths\           <span class="c">a copy of every pattern you taught</span>
+    ├── demos\           <span class="c">demo_000.npz … (step 6), demo_…_corr.npz (step 9)</span>
+    │   └── _BAD\        <span class="c">bad demos you moved out; training ignores them</span>
+    └── policy.joblib    <span class="c">the trained policy (step 7)</span></pre>
+      <p class="caption">Back up the whole <code>data\</code> folder after every lab session (USB stick or cloud). The demos are hours of work.</p>
+    </section>
+
+    <!-- FIX -->
+    <section id="fix">
+      <span class="eyebrow">Reference</span>
+      <h2>If something goes wrong</h2>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>You see</th><th>Do this</th></tr></thead>
+          <tbody>
+            <tr><td>“Cannot connect”</td><td>Laptop on the robot's hotspot? Is another script still running? Only one script at a time. Restart the robot if needed.</td></tr>
+            <tr><td>“Goal has been aborted … due to a collision”</td><td>The arm hit something, usually from pressing <kbd>c</kbd> while touching. The script clears it and keeps going: lift with <kbd>u</kbd>, or press <kbd>m</kbd> and move the arm by hand.</td></tr>
+            <tr><td>“clear_collision_detected() must be called …”</td><td>A stop left over from a crashed run. Scripts now clear it when they start: just run the script again.</td></tr>
+            <tr><td>“Unable to connect … timed out”</td><td>The laptop lost the robot's Wi-Fi. Reconnect to the hotspot. Still failing: switch the robot off and on, wait about a minute.</td></tr>
+            <tr><td>“Camera … gives no image”</td><td>Wrong <code>CAMERA_INDEX</code>. Run step 0 again.</td></tr>
+            <tr><td>“puck NOT found” / “object NOT found”</td><td>Rerun <code>object_setup.py</code>, click more spots, press <kbd>+</kbd>. Check the light (step 1).</td></tr>
+            <tr><td>The circle jumps to your hand or other things</td><td>Only round blobs of the object's size are accepted, so this should not happen after step 2. If it does: check the diameter in <code>object_setup.py</code>, remove other round same-coloured items, or press <kbd>-</kbd> there.</td></tr>
+            <tr><td>Object “NOT found” although it is clearly visible</td><td>The size check rejects it: the diameter typed in <code>object_setup.py</code> is wrong, or the object is half hidden. Measure again with a ruler and rerun <code>object_setup.py</code>.</td></tr>
+            <tr><td>Calibration errors over 5 mm</td><td>Undo the worst point with <kbd>x</kbd>. Put the tip exactly on the centre of the top, and straighten with <kbd>c</kbd> before recording.</td></tr>
+            <tr><td>Tip scrapes the paper</td><td>Redo the table height (<kbd>z</kbd> in step 2).</td></tr>
+            <tr><td>Tip lands on the object when lowering</td><td>Diameter too small in <code>object_setup.py</code>: measure again with a ruler.</td></tr>
+            <tr><td>Robot stops or pushes nowhere</td><td>Press <kbd>b</kbd>. If it keeps happening at the same spot, do a correction round there (step 9).</td></tr>
+            <tr><td>“puck left the line”</td><td>Record more recovery demos (object starts off the line), then correct with step 9.</td></tr>
+            <tr><td>R² below 0.6</td><td>Demos disagree with each other. Move sloppy ones to <code>_BAD</code>, record steadier ones.</td></tr>
+            <tr><td>Arm moves somewhere unexpected</td><td><b>Press the emergency stop.</b> Then restart the robot and rerun the script.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- LEARN -->
+    <section id="learn">
+      <span class="eyebrow">For understanding + the report</span>
+      <h2>What this project teaches</h2>
+      <div class="learn">
+        <article><span class="tag">Behaviour cloning</span><h3>Learning = copying you</h3><p>Every photo becomes one training example: “in this situation, the human made these moves”. The policy is a small neural network (2 layers × 128) that learns this mapping like normal supervised learning.</p></article>
+        <article><span class="tag">Distribution shift</span><h3>Small mistakes add up</h3><p>Your demos only show good situations. When the robot drifts a bit, it lands in a situation it never saw and makes a bigger mistake. That's why pure copying often fails halfway along the line.</p></article>
+        <article><span class="tag">DAgger</span><h3>Correct it where it fails</h3><p>Let the robot drive and label its mistakes yourself (step 9). Now the data covers the situations the robot actually gets into. In the simulation one round lifted success from 27% to 90%.</p></article>
+        <article><span class="tag">Generalisation</span><h3>Why a new line works</h3><p>The policy never sees table positions, only where the line goes next and where the tip is relative to the object's edge. It learns a local skill (“push toward the line ahead”) instead of memorising your patterns.</p></article>
+        <article><span class="tag">Honest testing</span><h3>Keep one pattern hidden</h3><p>If you test on a pattern you trained on, you measure memory, not skill. Pattern 3 stays unseen until the final test, just like the exam line.</p></article>
+        <article><span class="tag">Data quality</span><h3>Consistent beats many</h3><p>If you sometimes push left and sometimes right in the same situation, the network averages them into a bad move. Steady, similar demos teach more than many messy ones.</p></article>
+        <article><span class="tag">Calibration</span><h3>Pixels aren't millimetres</h3><p>The camera sees the object's top, which is higher than the paper. A tall object at the edge of the picture can look 5 mm away from where it is. Calibrating at two heights builds a real camera model, so any height works.</p></article>
+        <article><span class="tag">Measure everything</span><h3>Numbers for the report</h3><p>Log demos per pattern, R², and success out of 5 runs after each round. A table of “demos only → round 1 → round 2” on the unseen pattern is the strongest result you can show.</p></article>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  // copy buttons
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var code = btn.parentElement.querySelector('code');
+      var text = code.textContent;
+      var done = function () { var t = btn.textContent; btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = t; }, 1200); };
+      try {
+        navigator.clipboard.writeText(text).then(done, function () { selectText(code); });
+      } catch (e) { selectText(code); }
+    });
+  });
+  function selectText(el) {
+    var r = document.createRange(); r.selectNodeContents(el);
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+
+  // ---------- "at the end it looks like this" pictures ----------
+  var NS = 'http://www.w3.org/2000/svg';
+  var LP = 'M38,132 C78,134 88,92 118,82 S178,40 204,40';   // the black line in the camera view
+  var probe = document.createElementNS(NS, 'svg');
+  probe.setAttribute('width', '0'); probe.setAttribute('height', '0');
+  probe.style.position = 'absolute';
+  var probePath = document.createElementNS(NS, 'path');
+  probePath.setAttribute('d', LP); probe.appendChild(probePath); document.body.appendChild(probe);
+  var LEN = probePath.getTotalLength ? probePath.getTotalLength() : 0;
+  function at(t) {                                  // point at fraction t along the line
+    if (!LEN) return [38 + 166 * t, 132 - 92 * t];
+    var p = probePath.getPointAtLength(Math.max(0, Math.min(1, t)) * LEN);
+    return [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10];
+  }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  var uid = 0;
+
+  // side view of the robot. pose: tip T [x,y]; wrist sits 32 above the tip; elbow E.
+  function side(o) {
+    var id = 'm' + (uid++);
+    var T = o.T, W = [T[0], T[1] - 32], E = o.E, S = [60, 124];
+    var s = '<svg viewBox="0 0 360 200" role="img" aria-label="' + esc(o.aria) + '">';
+    s += '<defs><marker id="' + id + '" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="cv-of"/></marker></defs>';
+    s += '<line x1="0" y1="190" x2="360" y2="190" class="sv-table"/>';
+    s += '<rect x="140" y="185" width="205" height="5" class="sv-paper"/>';
+    var ground = 190;
+    if (o.box) { s += '<rect x="' + (o.obj - 26) + '" y="152" width="52" height="38" rx="3" class="sv-box"/>'; ground = 152; }
+    if (o.obj != null) s += '<rect x="' + (o.obj - 12) + '" y="' + (ground - 27) + '" width="24" height="27" rx="3" class="obj"/>';
+    s += '<rect x="26" y="150" width="68" height="40" rx="7" class="sv-base"/><rect x="44" y="118" width="32" height="36" rx="9" class="sv-base"/>';
+    if (o.cone) s += '<path d="M' + (W[0] + 13) + ',' + (W[1] + 15) + ' L148,185 M' + (W[0] + 13) + ',' + (W[1] + 15) + ' L340,185" class="dash"/>';
+    if (o.move) s += '<path d="M' + o.move[0] + ',' + o.move[1] + ' L' + o.move[2] + ',' + o.move[3] + '" class="sv-move" marker-end="url(#' + id + ')"/>';
+    s += '<polyline points="' + S + ' ' + E + ' ' + W + '" class="sv-arm"/>';
+    s += '<circle cx="' + S[0] + '" cy="' + S[1] + '" r="5" class="sv-joint"/><circle cx="' + E[0] + '" cy="' + E[1] + '" r="5" class="sv-joint"/>';
+    s += '<line x1="' + W[0] + '" y1="' + W[1] + '" x2="' + T[0] + '" y2="' + (T[1] - 4) + '" class="sv-tool"/>';
+    s += '<rect x="' + (W[0] + 6) + '" y="' + (W[1] + 4) + '" width="13" height="11" rx="2" class="sv-cam"/>';
+    s += '<circle cx="' + T[0] + '" cy="' + T[1] + '" r="4" class="sv-tip"/>';
+    (o.labels || []).forEach(function (l) {
+      s += '<text x="' + l[0] + '" y="' + l[1] + '" class="sv-lbl' + (l[3] ? ' strong' : '') + '"' + (l[4] ? ' text-anchor="' + l[4] + '"' : '') + '>' + esc(l[2]) + '</text>';
+    });
+    return s + '</svg>';
+  }
+
+  // camera window, drawn like the script draws it
+  function cam(o) {
+    var id = 'p' + (uid++);
+    var s = '<svg viewBox="0 0 240 170" role="img" aria-label="' + esc(o.aria) + '">';
+    s += '<defs><marker id="' + id + '" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="cv-pf"/></marker></defs>';
+    s += '<rect width="240" height="170" class="cv-table"/><rect x="18" y="14" width="204" height="146" rx="2" class="cv-paper"/>';
+    if (o.line !== false) s += '<path d="' + LP + '" class="cv-ink"/>';
+    if (o.green) {
+      s += '<path d="' + LP + '" class="cv-g"/><circle cx="38" cy="132" r="5" class="cv-gf"/>';
+      s += '<path d="M197,33 L211,47 M211,33 L197,47 M204,30 V50 M194,40 H214" class="cv-r"/>';
+    }
+    if (o.dots) {
+      s += '<path d="' + LP + '" class="cv-o"/>';
+      for (var k = 0; k <= o.dots; k++) { var d = at(k / o.dots); s += '<circle cx="' + d[0] + '" cy="' + d[1] + '" r="3" class="cv-gf"/>'; }
+    }
+    (o.crosses || []).forEach(function (c) {
+      s += '<path d="M' + (c[0] - 6) + ',' + c[1] + ' H' + (c[0] + 6) + ' M' + c[0] + ',' + (c[1] - 6) + ' V' + (c[1] + 6) + '" class="cv-g"/>';
+    });
+    if (o.travel) s += '<path d="' + LP + '" class="sv-move"/>';
+    var P = o.obj != null ? (typeof o.obj === 'number' ? at(o.obj) : o.obj) : null;
+    if (P) {
+      s += '<circle cx="' + P[0] + '" cy="' + P[1] + '" r="12" class="cv-obj"/>';
+      if (o.outline) s += '<circle cx="' + P[0] + '" cy="' + P[1] + '" r="14" class="cv-g"/>';
+      if (o.ring) s += '<circle cx="' + P[0] + '" cy="' + P[1] + '" r="17" class="cv-r"/>';
+    }
+    if (o.tip != null) {
+      var tp = typeof o.tip === 'number' ? at(o.tip) : o.tip;
+      if (o.arrows) {
+        var a = tp;
+        for (var j = 1; j <= 4; j++) {
+          var b = at(o.tip + j * 0.035);
+          s += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" class="cv-p" marker-end="url(#' + id + ')"/>';
+          a = b;
+        }
+      }
+      s += '<circle cx="' + tp[0] + '" cy="' + tp[1] + '" r="4.5" class="cv-of"/>';
+    }
+    if (o.mask) {
+      s += '<rect x="156" y="100" width="80" height="62" fill="#000" stroke="#888"/>';
+      s += '<circle cx="' + (156 + (P[0] - 18) * 80 / 204) + '" cy="' + (100 + (P[1] - 14) * 62 / 146) + '" r="6" fill="#fff"/>';
+      s += '<text x="160" y="110" style="font:8px var(--f-mono);fill:#bbb">mask</text>';
+    }
+    (o.hud || []).forEach(function (h, i) {
+      var ok = h.charAt(0) === '+';
+      s += '<text x="6" y="' + (12 + 11 * i) + '" class="hud' + (ok ? ' ok' : '') + '">' + esc(ok ? h.slice(1) : h) + '</text>';
+    });
+    return s + '</svg>';
+  }
+
+  function terminal(lines, aria) {
+    var s = '<svg viewBox="0 0 240 170" role="img" aria-label="' + esc(aria) + '"><rect width="240" height="170" rx="6" class="term-bg"/>';
+    lines.forEach(function (l, i) {
+      var ok = l.charAt(0) === '+';
+      s += '<text x="10" y="' + (22 + 15 * i) + '" class="term' + (ok ? ' ok' : '') + '">' + esc(ok ? l.slice(1) : l) + '</text>';
+    });
+    return s + '</svg>';
+  }
+
+  var VIEW = { T: [232, 76], E: [126, 46], cone: true };
+  function v(extra) { var o = { T: VIEW.T, E: VIEW.E, cone: true }; for (var k in extra) o[k] = extra[k]; return o; }
+
+  var SCENES = {
+    s0: { panels: [
+            ['Robot', side({ T: [112, 112], E: [74, 62], aria: 'Robot in its folded home pose after calibrating',
+              labels: [[150, 30, 'after calibrate_auto: arm folded, still', 1]] })],
+            ['cam_0.jpg (wrist camera)', cam({ obj: 0.75, aria: 'Wrist camera picture: sheet from above with line and red cylinder' })] ],
+          look: ['One of the saved pictures (here cam_0.jpg) shows the sheet <b>from above</b>: that number is the wrist camera.',
+                 'The other camera shows the room or is black: that one is the laptop webcam.'] },
+    s1: { panels: [
+            ['Robot: viewing pose', side(v({ aria: 'Arm raised high over the sheet, camera looking straight down',
+              labels: [[232, 18, 'camera looks straight down', 1, 'middle'], [242, 180, 'whole sheet in view', 0, 'middle']] }))],
+            ['Camera window', cam({ hud: ['HOLDING', '+brightness -3  (OK)'], aria: 'Whole sheet visible, text says OK in green' })] ],
+          look: ['The <b>whole sheet</b> with start and end of the line is in the picture, with a strip of table around it.',
+                 'The second line of text is <b>green</b> and says OK. The paper is light grey/white, not glowing.',
+                 'The arm is high and still (HOLDING), not in Free Motion.'] },
+    s1b: { panels: [
+            ['Robot: viewing pose', side(v({ obj: 230, aria: 'Arm at the viewing pose, object on the sheet' }))],
+            ['Camera + mask window', cam({ obj: 0.45, outline: true, mask: true, hud: ['mode: colour  H 172-8', '+object found'], aria: 'Object with a green outline; mask window shows one white blob' })] ],
+          look: ['A <b>green outline</b> sits tightly around the object, nowhere else.',
+                 'The mask window shows <b>one white blob</b> and black everywhere else (also on the black line).',
+                 'Slide the object to all 4 corners: the outline follows every time.'] },
+    s2: { panels: [
+            ['Robot: half the points', side({ T: [240, 162], E: [150, 56], obj: 240, aria: 'Tip just touching the centre of the object top, object on the paper',
+              labels: [[262, 26, 'tip just touches the top', 1, 'middle']] })],
+            ['Robot: other half', side({ T: [240, 124], E: [150, 40], obj: 240, box: true, aria: 'Same, but the object stands on a box 3 to 5 cm high',
+              labels: [[262, 26, 'same, object on a 3–5 cm box', 1, 'middle']] })],
+            ['Camera window', cam({ obj: [92, 64], ring: true, crosses: [[40, 52], [200, 52], [126, 92], [44, 146], [204, 146], [160, 72]],
+              hud: ['A) put the puck somewhere NEW', '+puck found', 'points: 6/8+  heights: [3, 7]'], aria: 'Green crosses at the recorded points, red ring around the object' })] ],
+          look: ['When recording: the tool points <b>straight down</b> and the tip <b>just touches</b> the centre of the top, no gap and no pressing.',
+                 'Green crosses are <b>spread over the whole sheet</b>, corners included.',
+                 '“heights” lists <b>two</b> values (paper and box). The terminal ends with “camera model saved” and errors under ~5 mm.'] },
+    s3: { panels: [
+            ['Robot: viewing pose', side(v({ obj: 318, aria: 'Arm at the viewing pose, object at the end of the line' }))],
+            ['Camera window', cam({ dots: 12, obj: 1, ring: false, hud: ['puck ON the line -> SPACE ...', 'points: 13   x undo | f finish'], aria: 'Green dots along the whole line with an orange curve through them' })] ],
+          look: ['Green dots run along the <b>whole</b> line, from start to goal, about 3 cm apart (closer on curves).',
+                 'The orange preview curve <b>lies on the black line</b> everywhere, also at corners and crossings.',
+                 'After <kbd>f</kbd> and the name: “SAVED data/path.npz: line length … cm”.'] },
+    s4: { panels: [
+            ['Robot: viewing pose', side(v({ obj: 205, aria: 'Arm at the viewing pose' }))],
+            ['Camera window', cam({ green: true, obj: 0.35, ring: true, hud: ['green = line, red = puck', 'puck x 231 y 12 | 2 mm from line'], aria: 'Green line drawn exactly on the black line, red ring around the object' })] ],
+          look: ['The thin <b>green line covers the black line</b>, a green dot at the start and a red star at the goal.',
+                 'A <b>red ring</b> sits on the object wherever you move it.',
+                 'With the object on the line, “mm from line” shows a small number (under ~5).'] },
+    s5: { panels: [
+            ['Robot: tip driving the line', side({ T: [250, 178], E: [160, 64], move: [175, 178, 330, 178], aria: 'Tip about 1 cm above the paper, moving along the line, no object',
+              labels: [[262, 26, 'tip ~1 cm above the paper', 1, 'middle'], [262, 44, 'no object on the sheet', 0, 'middle']] })],
+            ['What you watch (from above)', cam({ travel: true, tip: 0.55, hud: ['no camera window in this step'], aria: 'Tip travelling along the black line' })] ],
+          look: ['The tip follows the black line from start to goal, <b>close above the paper but never touching</b>.',
+                 'At the end the arm lifts and goes back up to the viewing pose.'] },
+    s6: { panels: [
+            ['Robot: pushing', side({ T: [214, 178], E: [140, 66], obj: 236, move: [190, 178, 214, 178], aria: 'Tip low, right behind the object, pushing it',
+              labels: [[262, 26, 'tip right behind the object', 1, 'middle']] })],
+            ['Camera window', cam({ green: true, obj: 0.42, ring: true, tip: 0.33, hud: ['moves 2/4 | off-line 3 mm | 40%', 'w/a/s/d | SPACE | b | g | x | q'], aria: 'Object on the green line, orange tip dot right behind it' })] ],
+          look: ['The orange tip dot is <b>right behind</b> the object, on the side away from the goal.',
+                 'The object stays on the green line: “off-line” stays small.',
+                 'At the goal the screen shows “GOAL REACHED → g save | x discard”.'] },
+    s7: { panels: [
+            ['Terminal', terminal(['> python step7_train.py', '42 demos -> 2380 training examples', 'objects in the demos: blue_block, red_cylinder',
+              'patterns in the demos: p1, p2, p4, p5, p6', 'validation score R^2 = 0.74', '+SAVED data/policy.joblib.', 'Next: step8_run.py'], 'Terminal output after training')] ],
+          look: ['It lists <b>more than one object</b> and <b>3 or more patterns</b> (no tip lines).',
+                 'R² is above 0.6 and the last lines say “SAVED data/policy.joblib”.',
+                 'Example numbers only. Your counts will differ.'] },
+    s8: { panels: [
+            ['Robot: pushing by itself', side({ T: [244, 178], E: [168, 66], obj: 266, move: [220, 178, 244, 178], aria: 'Robot pushing the object on its own' })],
+            ['Camera window', cam({ green: true, obj: 0.62, ring: true, tip: 0.53, arrows: true, hud: ['photo 7 | progress 55% | 4 mm', 'q stop'], aria: 'Pink arrows show the next planned moves from the tip' })] ],
+          look: ['<b>Pink arrows</b> start at the orange tip and point along the line, pushing the object toward the goal.',
+                 'At the end the terminal prints “Result: GOAL REACHED after … photos”.'] },
+    s9: { panels: [
+            ['Robot: waits for you', side({ T: [244, 178], E: [168, 66], obj: 266, aria: 'Robot holds behind the object and waits for your decision',
+              labels: [[150, 30, 'holds still until you press a key', 1]] })],
+            ['Camera window', cam({ green: true, obj: 0.62, ring: true, tip: 0.53, arrows: true, hud: ['photo 7 | progress 55% | 4 mm', 'ENTER do it | w/a/s/d take over'], aria: 'Planned moves shown, waiting for Enter or a correction' })] ],
+          look: ['The robot <b>waits</b> after every photo. Arrows along the line: <kbd>Enter</kbd>. Arrows off the line: take over with <kbd>w</kbd><kbd>a</kbd><kbd>s</kbd><kbd>d</kbd>.',
+                 'After <kbd>q</kbd> the terminal says “SAVED data/demos/demo_…_corr.npz”. Then train again (step 7).'] },
+    s10: { panels: [
+            ['Robot: done', side(v({ obj: 322, aria: 'Arm back at the viewing pose, object at the goal end of the line',
+              labels: [[322, 154, 'goal', 1, 'middle']] }))],
+            ['Camera window', cam({ green: true, obj: [203, 41], ring: true, hud: ['+GOAL REACHED'], aria: 'Object sitting on the goal star' })] ],
+          look: ['The object sits on the <b>red star</b> (within 15 mm of the end).',
+                 'Terminal: “Result: GOAL REACHED after … photos”. Write it in the results table.'] }
+  };
+
+  document.querySelectorAll('figure.endshot').forEach(function (fig) {
+    var sc = SCENES[fig.getAttribute('data-scene')];
+    if (!sc) return;
+    var h = '<span class="label">At the end it should look like this</span><div class="panels">';
+    sc.panels.forEach(function (p) { h += '<div class="panel">' + p[1] + '<span>' + esc(p[0]) + '</span></div>'; });
+    h += '</div><ul>' + sc.look.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>';
+    fig.innerHTML = h;
+  });
+  probe.remove();
+
+  // per-viewer progress ticks
+  var KEY = 'ned2-guide-done';
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { state = {}; }
+  function paint(id) {
+    var on = !!state[id];
+    var card = document.querySelector('[data-card="' + id + '"]');
+    if (card) card.classList.toggle('is-done', on);
+    var link = document.querySelector('nav.toc a[data-step="' + id + '"]');
+    if (link) link.classList.toggle('done', on);
+  }
+  document.querySelectorAll('[data-done]').forEach(function (box) {
+    var id = box.getAttribute('data-done');
+    box.checked = !!state[id];
+    paint(id);
+    box.addEventListener('change', function () {
+      state[id] = box.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      paint(id);
+    });
+  });
+})();
+</script>

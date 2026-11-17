@@ -1,0 +1,16 @@
+# Python environment and caches (each person makes their own .venv)
+.venv/
+__pycache__/
+*.pyc
+
+# Private / not ours to publish
+manifest-*.json
+AI Project.pdf
+
+# Old copies
+test.zip
+
+# Windows / editor clutter
+Thumbs.db
+desktop.ini
+.vscode/
