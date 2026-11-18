@@ -3,8 +3,8 @@ Values found during the lab (viewing pose, exposure, puck colour, table height)
 are saved automatically to data/setup.json - you don't need to type them here."""
 
 # ---- Connection / camera --------------------------------------------------
-ROBOT_IP = "10.10.10.10"        # robot hotspot. Ethernet cable: "169.254.200.200"
-CAMERA_INDEX = 0               # the wrist camera (index 1 = laptop webcam)
+ROBOT_IP = "169.254.200.200"        # robot hotspot. Ethernet cable: "169.254.200.200"
+CAMERA_INDEX = 0                # the wrist camera (index 1 = laptop webcam)
 FRAME_SIZE = (640, 480)
 START_EXPOSURE = -6             # Windows camera exposure, -13 dark ... 0 bright
 

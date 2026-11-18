@@ -28,7 +28,10 @@ import lab
 def go_view(robot):
     p = robot.pose()
     robot.free_motion(False)
-    robot._pose(p.x, p.y, p.z + 0.05)       # lift 5 cm first, never sweep over the puck
+    try:
+        robot.raise_to(p.z + 0.05)          # lift 5 cm first (same tool angle), never sweep over the puck
+    except lab.MoveFailed as e:
+        print(f"(lift skipped: {e})")
     robot.to_view()
 
 
@@ -120,13 +123,14 @@ def main():
                         P = lab.fit_camera(pix, P3)
                         err = [np.linalg.norm(lab.Mapping.from_camera(P, q[2]).to_robot(p) - q[:2]) * 1000
                                for p, q in zip(pix, P3)]
-                        np.savez(C.CALIB_FILE, P=P)
+                        np.savez(C.CALIB_FILE, P=P, view_joints=np.array(lab.load_setup()["view_joints"]))
                         print("camera model saved - works for objects of any height")
                     else:                                       # one height only -> plane at that height
                         H, _ = cv2.findHomography(np.float32(pix), np.float32(P3[:, :2]), 0)
                         m = lab.Mapping(np.linalg.inv(H))
                         err = [np.linalg.norm(m.to_robot(p) - q[:2]) * 1000 for p, q in zip(pix, P3)]
-                        np.savez(C.CALIB_FILE, H=H, z=float(np.median(P3[:, 2])))
+                        np.savez(C.CALIB_FILE, H=H, z=float(np.median(P3[:, 2])),
+                                 view_joints=np.array(lab.load_setup()["view_joints"]))
                         print("WARNING: all points at one height -> only correct for objects of THIS height.")
                         print("         Add points with the object on a 3-5 cm box to make it work for any object.")
                     print("error per point (mm):", np.round(err, 1))

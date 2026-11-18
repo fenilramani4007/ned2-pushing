@@ -8,6 +8,44 @@ import numpy as np
 
 import config as C
 
+
+# ---------------------------------------------------------------- terminal log
+def _start_log():
+    """Copy everything a lab script prints (also errors) into logs/<time>_<script>.txt,
+    so the output can be read later, e.g. after switching back from the robot's Wi-Fi."""
+    import sys
+    from datetime import datetime
+    script = os.path.basename(sys.argv[0]) if sys.argv and sys.argv[0] else ""
+    if not script.endswith(".py") or getattr(sys.stdout, "_is_tee", False):
+        return
+    os.makedirs("logs", exist_ok=True)
+    log = open(f"logs/{datetime.now():%Y%m%d_%H%M%S}_{script[:-3]}.txt", "a", encoding="utf-8", buffering=1)
+
+    class Tee:
+        _is_tee = True
+
+        def __init__(self, stream):
+            self.stream = stream
+
+        def write(self, s):
+            self.stream.write(s)
+            try:
+                log.write(s)
+            except ValueError:
+                pass
+            return len(s)
+
+        def flush(self):
+            self.stream.flush()
+
+        def __getattr__(self, name):
+            return getattr(self.stream, name)
+
+    sys.stdout, sys.stderr = Tee(sys.stdout), Tee(sys.stderr)
+
+
+_start_log()
+
 KEY_ENTER = (13, 10)
 KEY_ESC = 27
 
@@ -167,10 +205,24 @@ def biggest_blob(mask, expected_area=None):
 _size = {"key": None, "area": None}
 
 
-def expected_object_area(img_shape):
-    """Area in pixels of the object's top seen from the viewing pose, or None before calibration.
-    Cached until the calibration or the object changes."""
+def calibration_fits():
+    """False when the viewing pose was changed (step 1) AFTER the calibration (step 2) was made:
+    then every pixel <-> robot conversion is wrong until step 2 is done again."""
     if not os.path.exists(C.CALIB_FILE):
+        return False
+    d = np.load(C.CALIB_FILE)
+    view = load_setup().get("view_joints")
+    if "view_joints" in d.files and view is not None:
+        return float(np.max(np.abs(np.asarray(d["view_joints"]) - np.asarray(view)))) < 0.01
+    view_jpg = os.path.join(C.DATA, "view.jpg")          # older calibration files: compare file times
+    return not (os.path.exists(view_jpg) and os.path.getmtime(view_jpg) > os.path.getmtime(C.CALIB_FILE))
+
+
+def expected_object_area(img_shape):
+    """Area in pixels of the object's top seen from the viewing pose, or None before calibration
+    (or when the calibration doesn't fit the viewing pose anymore -> no size check then).
+    Cached until the calibration or the object changes."""
+    if not os.path.exists(C.CALIB_FILE) or not calibration_fits():
         return None
     s = load_setup()
     key = (os.path.getmtime(C.CALIB_FILE), s.get("object_radius"), s.get("object_height"), s.get("table_z"))
@@ -242,6 +294,9 @@ class Mapping:
             raise SystemExit("No calibration yet - run step2_calibrate.py first.")
         if height is None:
             height = object_profile()["height"]
+        if not calibration_fits():
+            print("WARNING: the viewing pose was changed (step 1) after the calibration (step 2).\n"
+                  "         All positions are wrong until you run step2_calibrate.py again.")
         z = need(load_setup(), "table_z", "step2_calibrate.py") + height
         d = np.load(C.CALIB_FILE)
         if "P" in d:
@@ -283,15 +338,32 @@ class MoveFailed(Exception):
     """The robot refused or aborted a move (collision, unreachable). Already cleared."""
 
 
+def find_robot_ip(timeout=1.5):
+    """First address from config.ROBOT_IPS where the robot answers (cable first, then hotspot)."""
+    import socket
+    ips = getattr(C, "ROBOT_IPS", None) or (C.ROBOT_IP,)
+    for ip in ips:
+        try:
+            with socket.create_connection((ip, getattr(C, "ROBOT_PORT", 40001)), timeout=timeout):
+                return ip
+        except OSError:
+            continue
+    raise SystemExit("Robot not found. Tried: " + ", ".join(ips) + "\n"
+                     " - network cable: plugged in at both ends? robot switched on and fully started (~1 min)?\n"
+                     " - or Wi-Fi: laptop on 'Niryo Hotspot 49-04d-083' (OUR robot, not the other one)?\n"
+                     " - another script still connected? (one at a time)")
+
+
 class Robot:
     def __init__(self, calibrate=True):
         from pyniryo import NiryoRobot
-        print(f"Connecting to robot at {C.ROBOT_IP} ...")
+        ip = find_robot_ip()
+        print(f"Connecting to robot at {ip} ({'cable' if ip.startswith('169.254') else 'Wi-Fi hotspot'}) ...")
         try:
-            self.r = NiryoRobot(C.ROBOT_IP)
+            self.r = NiryoRobot(ip)
         except Exception as e:
-            raise SystemExit(f"Cannot connect ({e}).\n - laptop on the robot's hotspot?\n"
-                             " - another script still connected? (one at a time)\n - restart the robot")
+            raise SystemExit(f"Cannot connect ({e}).\n - another script still connected? (one at a time)\n"
+                             " - restart the robot")
         self.clear_collision()                # a collision from an earlier run blocks every move
         if calibrate:
             self.r.calibrate_auto()
@@ -359,9 +431,13 @@ class Robot:
         self._pose(p.x, p.y, p.z + lift)
 
     def nudge(self, dx=0.0, dy=0.0, dz=0.0):
+        """Small step, KEEPING the tool's current angle (after c it already points down).
+        Forcing 'straight down' on every nudge made the planner fail ('MoveIt failed to compute the plan')."""
+        from pyniryo import PoseObject
         p = self.pose()
         self.free_motion(False)
-        self._pose(p.x + dx, p.y + dy, p.z + dz)
+        target = PoseObject(p.x + dx, p.y + dy, p.z + dz, p.roll, p.pitch, p.yaw)
+        self._do(lambda: self.r.move(target) if hasattr(self.r, "move") else self.r.move_pose(target))
 
     # -- safe moves (need table height)
     def _z(self, height):
@@ -387,13 +463,27 @@ class Robot:
         self._pose(xy[0], xy[1], self._z(self.push_h))
         return xy
 
-    def lift(self):
+    def raise_to(self, z):
+        """Straight up to height z, KEEPING the tool's current angle. Turning the tool
+        down near the table or the robot's own body causes a collision stop."""
+        from pyniryo import PoseObject
         p = self.pose()
-        if self.table_z is not None and p.z < self._z(self.travel_h):
-            self._pose(p.x, p.y, self._z(self.travel_h))
+        if p.z >= z:
+            return
+        target = PoseObject(p.x, p.y, float(z), p.roll, p.pitch, p.yaw)
+        self._do(lambda: self.r.move(target) if hasattr(self.r, "move") else self.r.move_pose(target))
+
+    def lift(self):
+        if self.table_z is not None:
+            self.raise_to(self._z(self.travel_h))
 
     def to_view(self):
-        self.lift()
+        """Up, then to the viewing pose. If lifting is refused (e.g. folded rest pose right
+        after start), go there with a joint move directly - the viewing pose is high up."""
+        try:
+            self.lift()
+        except MoveFailed as e:
+            print(f"(lift skipped: {e})")
         self.move_joints(need(load_setup(), "view_joints", "step1_view.py"))
 
     def close(self):
